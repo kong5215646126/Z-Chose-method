@@ -1,0 +1,28 @@
+\section{Introduction}
+\label{sec:intro}
+
+Multiple-choice question (MCQ) benchmarks are the dominant form of modern LLM evaluation~\cite{hendrycks2021mmlu,clark2018arc}, but their reliability is repeatedly undermined by \emph{content-independent} biases. Three threads of prior work have, in particular, established that LLMs are not robust MCQ selectors:
+\begin{itemize}
+    \item \textbf{Intra-question position bias.} \citet{zheng2024mcq} show that moving the correct option across A/B/C/D changes model responses in systematic ways; LLMs have stable letter priors (most often toward ``A'' or ``B'') that are unrelated to content.
+    \item \textbf{Demonstration-induced bias.} \citet{turpin2023faithful} replace all few-shot demonstration answers with ``(A)'' and observe accuracy drops of up to $36$~pp on BBH/BBQ, while models rarely acknowledge this bias in their chain-of-thought.
+    \item \textbf{Conversational history echoes.} ``Old Habits Die Hard''~\cite{wang2024oldhabits} documents how earlier turns in a dialogue bias later ones, even when the earlier turns were never scored.
+\end{itemize}
+
+Despite this body of evidence, one natural scenario has been under-examined: \emph{what happens when a model answers a stream of MCQs sequentially, and the stream of ground-truth letters has an exploitable structure?} Concretely, if the correct answer letters follow a periodic pattern ABCDABCD\ldots{} or a blocked pattern AAAA\ldots BBBB\ldots{}, can the model (a) discover the structure from its own historical outputs, and (b) use it to improve subsequent answers? This question is important because:
+\begin{itemize}
+    \item[(a)] It is a direct and controlled measure of in-context, cross-question structure learning;
+    \item[(b)] It cleanly separates two often-conflated mechanisms: \emph{``learning a true regularity and exploiting it''} vs.\ \emph{``having an existing bias amplified by context''};
+    \item[(c)] Methodologically, it forces the design to \textbf{fix the answer proportion} (25/25/25/25) while \textbf{varying only the arrangement}---a design axis orthogonal to all three of the prior works above.
+\end{itemize}
+
+\paragraph{Pilot and replication.} We proceed in two carefully-tiered studies. First, a Phase~0 pilot on $n{=}200$ MMLU questions across three 7--9B instruction-tuned models (Qwen2.5-7B, Llama-3.1-8B, Gemma-2-9B) across four patterns (random, periodic, blocked, all-A) and two serving modes (independent, sequential). This pilot produced a seemingly striking finding: under P4 all-A, sequential answering boosted Llama's accuracy by $+6.5$~pp and Gemma's by $+4.0$~pp, with $\text{sel}_A$ rising monotonically from S1 to S2 across \emph{all} (model$\times$pattern) cells---pointing toward a ``context amplifies selection bias'' narrative.
+
+We then conducted a strict replication (Phase~0.5) that (i) enlarged $n$ to $1000$ per dataset, (ii) added ARC-Challenge, (iii) introduced three genuine structural variants per non-random pattern (phase-shifted periodicity for P2; permuted block orders for P3; alternative target letters all-A/B/D for P4), and (iv) kept everything else identical. The pilot findings did not survive: the Llama P4 all-A $+6.5$~pp collapses to $-0.002$; 24 (model$\times$dataset$\times$pattern) cells all fall within $|\Delta| \le 0.017$; and letter-level amplification is model-idiosyncratic rather than systematic.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+    \item We introduce a \textbf{proportion-fixed, structure-varied} MCQ paradigm that isolates \emph{arrangement} from \emph{proportion}, complementing prior intra-question and few-shot bias work.
+    \item We report a complete replication case study: a plausible pilot effect ($+6.5$~pp) is not reproduced at $n{=}1000$, with the data showing the effect was a letter- and dataset-specific artifact.
+    \item We establish a \textbf{robustness result}: across 2 datasets $\times$ 3 models $\times$ 4 patterns $\times$ 2 serving modes $\times$ 3 runs $=$ 144 conditions, sequential context changes accuracy by $|\Delta| \le 0.017$ everywhere. This observation stands in contrast to the sensitivity narratives of~\cite{zheng2024mcq,turpin2023faithful,wang2024oldhabits} and suggests a new question: \emph{what, if anything, can break this robustness?}
+    \item We open-source all code, the two $1000$-question stratified splits, 216 raw JSONL logs (72 Phase~0 $+$ 144 Phase~0.5), aggregated tables, and plotting scripts.
+\end{enumerate}

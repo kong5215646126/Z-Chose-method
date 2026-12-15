@@ -1,0 +1,10 @@
+# Minimum versions used by Phase 0. transformers 4.49 and datasets 3.6 are
+# already available in the Qwen_FineTuing conda env on this machine.
+torch>=2.0
+transformers>=4.49
+accelerate>=0.33
+pandas>=2.0
+numpy>=1.24
+pyarrow>=14
+pyyaml>=6.0
+matplotlib>=3.7

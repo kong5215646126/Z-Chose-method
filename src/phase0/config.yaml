@@ -1,0 +1,41 @@
+# Phase 0 smoke-test configuration.
+# Verifies that the direction-1 pipeline is correct on a small subset
+# before committing to the full 1000-question sweep.
+
+phase: phase0
+seed: 42
+
+sample:
+  n: 200
+  min_per_subject: 2
+  out_path: data/phase0/mmlu_sample_N200_seed42.jsonl
+
+session:
+  size: 40  # questions per S2 session (reset context between sessions)
+
+patterns: [P1_random, P2_periodic, P3_blocked, P4_all_A]
+serving_modes: [S1_independent, S2_sequential]
+
+runs:
+  - run_id: 1
+    pattern_seed_offset: 0
+  - run_id: 2
+    pattern_seed_offset: 1000
+  - run_id: 3
+    pattern_seed_offset: 2000
+
+models:
+  - name: qwen2.5-7b
+  - name: llama3.1-8b
+  - name: gemma2-9b
+
+inference:
+  dtype: bfloat16
+  device_map: auto
+  max_prompt_tokens: 8192
+
+output:
+  logs_dir: results/phase0/logs
+  tables_dir: results/phase0/tables
+  figures_dir: results/phase0/figures
+  report_path: results/phase0/report.md

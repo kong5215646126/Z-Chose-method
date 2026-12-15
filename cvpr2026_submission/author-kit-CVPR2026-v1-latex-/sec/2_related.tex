@@ -1,0 +1,39 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{LLM selection bias on MCQ.}
+\citet{zheng2024mcq} benchmark $20$ LLMs on MMLU, ARC-Challenge, and CSQA, demonstrating stable letter preferences that are content-independent; they propose PriDe for debiasing. Their experiments vary the position of the correct option \emph{within a single question} and call each instance independently. Our P4 single-letter condition directly extends this intra-question diagnostic into the \emph{cross-question sequential} setting, and our P1--P3 conditions address a question Zheng et al.\ did not: whether sequence structure \emph{across} questions has any additional effect on top of the within-question position bias.
+
+\paragraph{Demonstration-induced bias.}
+\citet{turpin2023faithful} replace all few-shot correct answers with ``(A)'' and observe steep CoT accuracy drops on BBH/BBQ for GPT-3.5 and Claude 1.0, while the models' chain-of-thought explanations almost never acknowledge the bias. Their manipulation acts through \emph{labelled} few-shot demonstrations; ours acts through \emph{unlabelled} test-question histories, where the model only sees its own prior outputs (no ground-truth feedback). The two set-ups are complementary: Turpin et al.\ probe sensitivity to supervised context, while we probe sensitivity to the much weaker signal of self-produced context.
+
+\paragraph{Order-of-options sensitivity.}
+\citet{pezeshkpour2024order} systematically permute option \emph{ordering} within each question and find accuracy swings of up to $75$\%. This is again a within-question effect, not a cross-question one. Our fixed-proportion design deliberately avoids confounding within-question position with across-question sequence structure.
+
+\paragraph{Conversational-history echoes.}
+``Old Habits Die Hard''~\cite{wang2024oldhabits} documents that earlier turns in a multi-turn dialogue bias later ones even when those earlier turns were never scored. The spirit is similar to our S2 condition, except their effect is primarily carried by \emph{explicit mistakes that persist in context}; we test the stronger claim that even \emph{correct} self-history alters subsequent accuracy.
+
+\paragraph{Cognitive-psychology-inspired probes.}
+\citet{li2025reflection} (Reflection-Bench) include a Probabilistic Reversal Learning Task (PRLT) in which the reward contingency flips without notification, probing whether models can revise an established prior. Our P3 blocked condition can be seen as a discrete, no-feedback precursor: a long stretch of A answers is followed by a long stretch of B, etc. If models learned regularities, they would overfit each block and pay a penalty at block boundaries---an effect we do \emph{not} observe.
+
+\paragraph{Position of this work.}
+\Cref{tab:positioning} summarises how the present study is situated.
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.3cm}p{3.3cm}l@{}}
+\toprule
+Prior work & Manipulation & Granularity \\
+\midrule
+Zheng'24~\cite{zheng2024mcq} & correct position within a question & single-call \\
+Turpin'23~\cite{turpin2023faithful} & all-A in few-shot demos & few-shot \\
+Pezeshk.'24~\cite{pezeshkpour2024order} & option permutation within a question & single-call \\
+Wang'26~\cite{wang2024oldhabits} & erroneous history in dialogue & multi-turn \\
+\midrule
+\textbf{Ours} & cross-question sequence structure & sequential MCQ \\
+\bottomrule
+\end{tabular}
+\caption{Positioning relative to prior work. All prior MCQ-bias papers operate at the within-question or within-few-shot level; the present work targets cross-question structure under sequential answering.}
+\label{tab:positioning}
+\end{table}

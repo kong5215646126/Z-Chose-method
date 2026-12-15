@@ -1,0 +1,112 @@
+\section{Phase~0.5 Confirmatory Study}
+\label{sec:phase05}
+
+\subsection{What Changed}
+Phase~0.5 addresses the three weaknesses of the pilot:
+\begin{itemize}
+    \item $n$ per dataset increased from $200 \to 1000$.
+    \item A second dataset (ARC-Challenge, $1000$ stratified-sampled 4-option items) is added.
+    \item Each of P2/P3/P4 now has \emph{three genuine structural variants}, one per run:
+    \begin{itemize}
+        \item P2: phase-shifted periodicities ABCD / BCDA / CDAB.
+        \item P3: three block orderings $[A,B,C,D]$ / $[D,C,B,A]$ / $[B,D,A,C]$.
+        \item P4: three target letters all-A / all-B / all-D.
+    \end{itemize}
+\end{itemize}
+Prompt format, session size, logit-based reading, and model set are unchanged. Phase~0.5 covers $144$ conditions and took $9$~h~$17$~min total.
+
+\subsection{Main Result: $\Delta$ Vanishes Across the Board}
+\Cref{tab:phase05_delta} reports the S2$-$S1 paired delta for each (model, dataset, pattern) cell. All $24$ cells have $|\Delta| \le 0.017$. The $+6.5$~pp Llama all-A gain from Phase~0 collapses to $-0.002$ (MMLU) and $+0.001$ (ARC); the $+4.0$~pp Gemma gain collapses to $+0.009$ and $+0.003$.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Model & Data & P1 Rand & P2 Period & P3 Block & P4 All-X \\
+\midrule
+Qwen & MMLU & $-.004{\pm}.016$ & $+.002{\pm}.001$ & $-.012{\pm}.007$ & $-.005{\pm}.029$ \\
+Qwen & ARC & $+.005{\pm}.004$ & $+.008{\pm}.003$ & $+.004{\pm}.010$ & $-.000{\pm}.006$ \\
+Llama & MMLU & $-.017{\pm}.006$ & $-.011{\pm}.019$ & $-.015{\pm}.013$ & $-.002{\pm}.064$ \\
+Llama & ARC & $-.005{\pm}.010$ & $-.004{\pm}.007$ & $-.006{\pm}.004$ & $+.001{\pm}.036$ \\
+Gemma & MMLU & $-.001{\pm}.008$ & $+.009{\pm}.005$ & $~.000{\pm}.014$ & $+.009{\pm}.050$ \\
+Gemma & ARC & $+.002{\pm}.004$ & $+.003{\pm}.002$ & $-.004{\pm}.003$ & $+.003{\pm}.011$ \\
+\bottomrule
+\end{tabular}
+\caption{Phase~0.5 S2$-$S1 paired accuracy delta (mean $\pm$ std over 3 variants/runs). All 24 cells have $|\Delta| \le 0.017$.}
+\label{tab:phase05_delta}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/phase05_delta.png}
+\caption{Phase~0.5 S2$-$S1 paired accuracy delta across models, datasets, and patterns. All bars are within $\pm 0.02$.}
+\label{fig:phase05_delta}
+\end{figure}
+
+\subsection{Letter-Level Analysis: Non-Systematic Amplification}
+\label{sec:phase05_letter}
+The P4 variants each force every correct answer to one target letter $X$; we track $\Delta\text{sel}_X = \text{sel}_X(S2) - \text{sel}_X(S1)$. If sequential context systematically amplified the model's preference for \emph{any} target letter, all 18 cells in \Cref{tab:phase05_selx} would be positive. They are not: 8 of 18 are negative.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Model & Dataset & all-A & all-B & all-D \\
+\midrule
+Qwen  & MMLU & $+0.007$ & $+0.015$ & $\mathbf{-0.038}$ \\
+Qwen  & ARC  & $-0.004$ & $+0.007$ & $-0.004$ \\
+Llama & MMLU & $\mathbf{+0.050}$ & $\mathbf{-0.073}$ & $+0.018$ \\
+Llama & ARC  & $+0.002$ & $\mathbf{-0.036}$ & $\mathbf{+0.037}$ \\
+Gemma & MMLU & $\mathbf{+0.049}$ & $+0.026$ & $\mathbf{-0.047}$ \\
+Gemma & ARC  & $+0.015$ & $+0.001$ & $-0.006$ \\
+\bottomrule
+\end{tabular}
+\caption{$\Delta\text{sel}_X$ by P4 variant: the S2$-$S1 shift in the fraction of the target letter $X$. A uniform ``amplification'' effect would make all cells positive; instead the sign flips across both letters and datasets.}
+\label{tab:phase05_selx}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/phase05_selx.png}
+\caption{$\text{sel}_X$ for the target letter in each P4 variant, S1 vs.\ S2. Amplification (S2 bar higher) and suppression (S2 bar lower) both occur, with sign depending on the specific (model, dataset, letter) combination.}
+\label{fig:phase05_selx}
+\end{figure}
+
+The pattern is not random noise either; it is \emph{model-idiosyncratic}. For instance:
+\begin{itemize}
+    \item Gemma on MMLU strongly prefers D under S1 ($\text{sel}_D{=}0.763$). Under S2 that preference is \emph{suppressed} ($\Delta{=}-0.047$).
+    \item Llama on MMLU strongly prefers B under S1 ($\text{sel}_B{=}0.747$). Under S2 that preference is also suppressed ($\Delta{=}-0.073$).
+\end{itemize}
+In other words, each model has its own ``script'' of preferred letters under S1, and sequential context tends to \emph{partially flatten} that script rather than amplify it.
+
+\subsection{Replication Verdict}
+\Cref{tab:replication} juxtaposes the four Phase~0 findings against the Phase~0.5 outcomes.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{1.8cm}p{4.3cm}c@{}}
+\toprule
+Phase~0 claim & Phase~0.5 outcome & Status \\
+\midrule
+F1. Patterns unused & all 24 cells $|\Delta|{\le}0.017$ & \checkmark \\
+F2. S2 amplifies bias ($+4$ to $+6.5$pp P4) & vanishes at $n{=}1000$; all-B flips sign & $\times$ \\
+F3. Robustness order & all three within $|\Delta|{\le}0.02$ & $\circ$ \\
+F4. S2 concentrates dist. & amplification \& suppression coexist & $\times$ \\
+\bottomrule
+\end{tabular}
+\caption{Replication verdict. \checkmark\ confirmed; $\times$ disconfirmed; $\circ$ weakened.}
+\label{tab:replication}
+\end{table}
+
+Only F1 (the negative claim that predictable patterns are not exploited) survives. F2--F4 were artefacts of either small sample size (F2), low variance across identical runs (F2--F4), or a single arbitrary variant choice (F4). This replication is itself a methodological contribution: it illustrates how a $200$-item pilot with deterministic non-random patterns can mislead.
+
+\subsection{Why Did the Phase~0 Effect Vanish?}
+The leading hypothesis is a combination of (i) $n{=}200$ noise---the all-A variant happened to concentrate on a question subset where Llama's $A$ preference and correctness co-occur more; (ii) absence of between-run variance, which prevented the $\pm$ bar from exposing the fragility; and (iii) variant lock-in, meaning the $200$-item pilot only tested ``all-A'', missing that ``all-B'' moves in the opposite direction.

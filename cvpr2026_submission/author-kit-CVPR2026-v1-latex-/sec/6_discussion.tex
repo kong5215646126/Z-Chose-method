@@ -1,0 +1,42 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{A Robustness Result, Not a Null Result}
+It is tempting to read Phase~0.5 as a flat null. We argue it should instead be read as a \emph{robustness result}: across $144$ conditions---three model families, two benchmarks, four patterns of ground-truth-letter sequence, and two serving modes---the accuracy effect of being able to see one's own history of outputs has $|\Delta| \le 0.017$ everywhere, and most cells have $|\Delta| \le 0.01$. Sequential context is therefore neither an exploitable signal nor a systematic distraction for current 7--9B instruction-tuned LLMs.
+
+This observation stands \emph{against} the dominant narratives in nearby literature. \citet{zheng2024mcq} and \citet{pezeshkpour2024order} emphasize sensitivity to within-question manipulations; \citet{turpin2023faithful} emphasizes sensitivity to biased labelled demonstrations; \citet{wang2024oldhabits} emphasizes echo effects of erroneous history. Our contribution is to show that these sensitivities do \emph{not} straightforwardly extend to cross-question structure under self-produced context. The three prior manipulations all inject bias into a signal the model is directly consuming (an option list, a labelled demo, an admitted mistake). Our manipulation lives one abstraction level further away---in a statistical regularity of the sequence of self-produced letter outputs---and models appear to be robust at that level.
+
+\subsection{The ``State-Free Predictor with Non-Amplifiable Priors'' Picture}
+A compact characterization that fits the data:
+\begin{itemize}
+    \item \textbf{Position priors exist.} Under S1, every model has a clear preferred letter (Qwen: A/C relatively flat; Llama: strong B in MMLU; Gemma: strong D in MMLU). This replicates~\cite{zheng2024mcq} at the aggregate level.
+    \item \textbf{But the priors are not amplified by self-history.} The $\Delta\text{sel}_X$ table in \Cref{tab:phase05_selx} shows both amplification and suppression, with signs flipping by (model, dataset, letter).
+    \item \textbf{And they do not interact with sequence structure.} Neither periodicity (P2) nor blocking (P3) produces an accuracy effect.
+\end{itemize}
+
+A plausible mechanistic reading is that instruction tuning induces a kind of ``per-question re-grounding'': when generating an answer the model looks primarily at the current question rather than at the extracted statistics of the self-produced history. We did not directly test this; a natural follow-up is a base-model vs.\ instruct-model comparison on the same conditions.
+
+\subsection{The $n{=}200$ Pilot Was Misleading---What Can We Learn?}
+Phase~0 was a well-designed pilot in almost every respect: three model families, four patterns, two serving modes, and proper implementation audits. But it contained three underappreciated weaknesses:
+\begin{enumerate}
+    \item \textbf{Single sampling realization.} With $n{=}200$ and only one 200-item sample, a single moderately lucky slice of items can inflate an effect by $\approx 3$~pp---enough to turn $-0.002$ into $+0.063$.
+    \item \textbf{Zero between-run variance.} Because P2/P3/P4 were deterministic, 3 runs collapsed into 1. The std bar in \Cref{tab:phase0_delta} is $0$ for these patterns, giving a false impression of precision.
+    \item \textbf{Single variant per pattern.} Only all-A was tested in P4. The three-variant extension in Phase~0.5 makes clear that all-A and all-B are not interchangeable instantiations of the same phenomenon; they move in opposite directions on Llama MMLU.
+\end{enumerate}
+
+We think this illustrates a broader, practical lesson for LLM evaluation: \emph{prior ablations should always include at least one principled source of between-run variance} (different variant, different sample, different seed) \emph{before an effect is reported as real}. The naming convention ``$3$ runs'' is not sufficient when the three runs are identical.
+
+\subsection{Implications for MCQ Benchmark Design}
+The practical takeaway cuts in two directions:
+\begin{itemize}
+    \item \textbf{Within-question balance remains necessary.} Because S1 letter priors are real and non-trivial (e.g.\ Gemma MMLU $\text{sel}_D{=}0.763$ in the all-D condition), balanced answer positions within each question or within a shuffled option order remain important for fair evaluation.
+    \item \textbf{Cross-question shuffling is not necessary} at these model scales. A benchmark that happens to have a periodic or blocked sequence of correct letters across questions is \emph{not} a leakage vector---models do not pick up on it.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{enumerate}
+    \item \textbf{Scale.} Only 7--9B instruct models. Larger (e.g.\ 70B) or reasoning-trained (e.g.\ o1-class) models may behave differently, especially on P2 periodicity which is simple enough that a model with stronger inductive capacity might eventually pick up on it.
+    \item \textbf{No feedback.} S2 shows only the model's own outputs, never the ground truth. A natural follow-up condition (``S3'') would inject correct answers into context; this would distinguish ``no capacity to extract cross-question structure'' from ``no reliable supervisory signal to anchor extraction''.
+    \item \textbf{Single language, two benchmarks.} Only English MMLU and ARC-Challenge; multilingual or domain-specific MCQ sets may differ.
+    \item \textbf{Fixed session size (40).} Session length is a known axis of variation~\cite{wang2024oldhabits}; we did not sweep it.
+\end{enumerate}

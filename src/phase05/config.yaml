@@ -1,0 +1,48 @@
+# Phase 0.5 confirmation experiment configuration.
+# Three improvements over Phase 0:
+#   A1 - sample size 200 -> 1000
+#   A2 - add ARC-Challenge as a second benchmark
+#   A3 - P2/P3/P4 use real structural variants across runs (phase shift /
+#        block permutation / letter choice) so 3 runs yield non-degenerate std
+
+phase: phase05
+seed: 42
+
+datasets:
+  mmlu:
+    source: mmlu_test_parquet
+    n: 1000
+    min_per_subject: 2
+    out_path: data/phase05/mmlu_N1000_seed42.jsonl
+  arc:
+    source: arc_challenge_test_live
+    n: 1000
+    min_per_subject: 1
+    out_path: data/phase05/arc_N1000_seed42.jsonl
+
+session:
+  size: 40
+
+patterns: [P1_random, P2_periodic, P3_blocked, P4_all_single]
+serving_modes: [S1_independent, S2_sequential]
+
+runs:
+  - run_id: 1
+  - run_id: 2
+  - run_id: 3
+
+models:
+  - name: qwen2.5-7b
+  - name: llama3.1-8b
+  - name: gemma2-9b
+
+inference:
+  dtype: bfloat16
+  device_map: auto
+  max_prompt_tokens: 8192
+
+output:
+  logs_dir: results/phase05/logs
+  tables_dir: results/phase05/tables
+  figures_dir: results/phase05/figures
+  report_path: results/phase05/report.md

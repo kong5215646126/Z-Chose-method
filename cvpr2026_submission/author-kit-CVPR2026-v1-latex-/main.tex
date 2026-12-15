@@ -1,0 +1,45 @@
+% CVPR 2026 Paper Template; see https://github.com/cvpr-org/author-kit
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[review]{cvpr}      % REVIEW version
+
+\input{preamble}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+
+\def\paperID{0000}
+\def\confName{CVPR}
+\def\confYear{2026}
+
+\title{Are 7--9B Instruction-Tuned LLMs Robust to Cross-Question Answer Sequence Patterns?\\
+A Confirmatory Study on MMLU and ARC-Challenge}
+
+\author{Anonymous CVPR Submission\\
+Paper ID \paperID\\
+}
+
+\begin{document}
+\maketitle
+
+\input{sec/0_abstract}
+\input{sec/1_intro}
+\input{sec/2_related}
+\input{sec/3_setup}
+\input{sec/4_phase0}
+\input{sec/5_phase05}
+\input{sec/6_discussion}
+\input{sec/7_conclusion}
+
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+\end{document}

@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.brf
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+cvpr2026_submission/author-kit-CVPR2026-v1-latex-/main.xdv
+
+# Reference papers (large PDFs, not our outputs)
+paper/
+author-kit-CVPR2026-v1-latex-.zip
+
+# Unrelated project files
+sentiment/
+
+# Model caches
+.cache/
+*.safetensors
+
+# HF cache
+.huggingface/

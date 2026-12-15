@@ -1,0 +1,49 @@
+\section{Phase~0 Pilot: An Intriguing Signal}
+\label{sec:phase0}
+
+The pilot ($n{=}200$, MMLU only, deterministic P2/P3/P4) addresses the research question: \emph{Under fixed $25/25/25/25$ proportions, does cross-question sequence structure affect LLM accuracy?}
+
+\subsection{Main Result}
+\Cref{tab:phase0_delta} reports the S2$-$S1 paired delta for each (model, pattern) cell (mean $\pm$ std over 3 runs). Standard deviations are 0 for P2/P3/P4 because those patterns are deterministic in Phase~0; this is a design limitation we fix in Phase~0.5.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & P1 Rand. & P2 Period. & P3 Block. & P4 All-A \\
+\midrule
+Qwen2.5 & $-.012{\pm}.021$ & $~0.000$ & $-.025$ & $~0.000$ \\
+Llama-3.1 & $-.023{\pm}.019$ & $-.015$ & $\mathbf{-.060}$ & $\mathbf{+.065}$ \\
+Gemma-2 & $-.018{\pm}.015$ & $-.020$ & $~0.000$ & $\mathbf{+.040}$ \\
+\bottomrule
+\end{tabular}
+\caption{Phase~0 S2$-$S1 paired accuracy delta ($n{=}200$, MMLU, 3 runs). Only P4 all-A produces positive deltas for Llama and Gemma.}
+\label{tab:phase0_delta}
+\end{table}
+
+Two observations motivated further investigation:
+\begin{enumerate}
+    \item The truly predictable patterns P2 (periodic) and P3 (blocked), which an in-context learner \emph{should} be able to exploit, produced zero or slightly \emph{negative} deltas on all three models.
+    \item The P4 all-A condition---where every correct answer sits at the letter the models already prefer---yielded large positive deltas for Llama ($+6.5$~pp) and Gemma ($+4.0$~pp).
+\end{enumerate}
+
+\subsection{$\text{sel}_A$ Rises Monotonically from S1 to S2}
+In every one of the 12 (model$\times$pattern) cells, $\Delta\text{sel}_A = \text{sel}_A(S2)-\text{sel}_A(S1) \ge 0$. The largest shifts occur in Llama (P3: $+0.095$; P1: $+0.070$; P4: $+0.065$; P2: $+0.050$) and Gemma (P1: $+0.055$; P4: $+0.040$). Qwen is nearly flat.
+
+This pattern was initially interpreted as a mechanism: \emph{sequential context amplifies existing letter preferences, which happens to help accuracy when the ground truth is concentrated on the preferred letter (P4 all-A) and to hurt accuracy otherwise.}
+
+\subsection{KL Concentration}
+Consistent with this amplification interpretation, under P4 all-A the KL divergence from uniform increases from $0.30 \to 0.39$ for Llama and $0.44 \to 0.53$ for Gemma when moving S1$\to$S2.
+
+\subsection{Preliminary Findings (Later Revised)}
+From Phase~0 alone, we drafted four findings:
+\begin{description}
+    \item[F1.] Truly predictable patterns P2/P3 are \emph{not} exploited.
+    \item[F2.] S2 amplifies existing selection bias, yielding $+4$ to $+6.5$~pp gains in P4 all-A on Llama/Gemma.
+    \item[F3.] A robustness ordering emerges: Qwen $>$ Gemma $>$ Llama.
+    \item[F4.] S2 systematically concentrates the selection distribution ($\Delta\text{sel}_A \ge 0$ in all 12 cells).
+\end{description}
+
+F1 is a negative but genuinely informative finding: in-context learning from self-produced answers does not extract a periodic or blocked regularity even when one exists. F2--F4, however, hinge on the P4 result and on the $n{=}200$ MMLU-only slice. Three design weaknesses motivated a careful replication: (i) sample size is small; (ii) only one dataset; (iii) P2/P3/P4 are identical across runs (std $=0$), so the pilot provides no estimate of between-run variability for the non-random patterns.
