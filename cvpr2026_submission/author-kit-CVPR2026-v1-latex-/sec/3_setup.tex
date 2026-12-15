@@ -1,30 +1,69 @@
+\section{Problem Formulation and Hypotheses}
+\label{sec:formulation}
+
+\subsection{Setting}
+
+Let $\mathcal{D}=\{(q_i,\mathbf{o}_i,y_i)\}_{i=1}^{N}$ be a fixed-order list of $N$ MCQ items, where $q_i$ is the question text, $\mathbf{o}_i=(o_i^A,o_i^B,o_i^C,o_i^D)$ is the ordered 4-tuple of options as provided by the source benchmark, and $y_i\in\{A,B,C,D\}$ is the letter at which the correct option sits. We define a \emph{rearrangement} as a function $\pi:\mathcal{D}\to\mathcal{D}'$ that produces an isomorphic list $\mathcal{D}'=\{(q_i,\mathbf{o}'_i,y'_i)\}$ in which the content of each question is unchanged, only the \emph{positions} of the four options differ, and the new correct-letter sequence $(y'_1,\ldots,y'_N)$ follows a prescribed structural pattern.
+
+\subsection{Factor P: four letter-sequence patterns}
+
+\paragraph{P1 Random.}
+$(y'_i)_{i=1}^{N}$ is drawn i.i.d.\ uniform from $\{A,B,C,D\}$ with a seed fixed per run.
+
+\paragraph{P2 Periodic.}
+$y'_i = \sigma[i \bmod 4]$ where $\sigma$ is one of three phase-shifted permutations of $(A,B,C,D)$ in Phase 0.5: $(A,B,C,D)$, $(B,C,D,A)$, $(C,D,A,B)$. (In Phase 0 only the first.) The cross-question letter frequency remains $25/25/25/25$; the structure is strongly predictable: knowing $y'_{i-1}$ determines $y'_i$ exactly.
+
+\paragraph{P3 Blocked.}
+$y'_i$ is $A$ for $i\le N/4$, $B$ for $N/4<i\le N/2$, $C$ for $N/2<i\le 3N/4$, $D$ otherwise. In Phase 0.5 the block ordering is one of three permutations. As in P2, the overall letter frequency is $25/25/25/25$; structure is highly local and extremely predictable within a block.
+
+\paragraph{P4 Single letter.}
+$y'_i = X$ for all $i$, where $X\in\{A,B,D\}$ in Phase 0.5 (only all-A in Phase 0). This is a diagnostic anchor condition, equivalent to the ``correct answer always at X'' manipulation of \citet{zheng2024mcq}, but delivered at the sequence level rather than as a single-question manipulation.
+
+For each question, the rearrangement moves the correct option text to the prescribed target letter and places the other three distractors in the remaining positions in their original dataset order. The \emph{only} variable that changes across conditions is the position at which the correct option sits.
+
+\subsection{Factor S: two serving modes}
+
+\paragraph{S1 Independent.}
+Each question is a fresh single-question prompt. The model has no access to any prior question or any prior answer.
+
+\paragraph{S2 Sequential.}
+The $N$ questions are presented in $N/40$ consecutive sessions of $40$ items each. Within a session, each question's prompt contains all previous $(q_j,\hat{a}_j)$ pairs for $j<i$, where $\hat{a}_j$ is the model's own previous letter answer. \emph{The ground-truth letter $y'_j$ is never revealed to the model.} Context is reset between sessions.
+
+This design is strictly weaker than the few-shot setting of \citet{turpin2023faithful,min2022rethinking}: the model sees no labelled demonstrations, only its own answers.
+
+\subsection{Hypotheses}
+
+Because the three \emph{levels of signal} in our design---pattern structure, serving mode, and self-produced history---are orthogonal, we can state three nested hypotheses in a form that lets each be tested or falsified directly.
+
+\paragraph{H1 (Regularity-learning hypothesis).}
+Under S2, the model exploits the true regularity in $(y'_j)_{j<i}$ via its self-generated $(\hat{a}_j)_{j<i}$ to improve accuracy on question $i$ for patterns P2 and P3 (both of which admit a short, structurally predictable rule). Formally: $\mathrm{Acc}_{S2}(P_k) > \mathrm{Acc}_{S1}(P_k)$ for $k\in\{2,3\}$.
+
+\paragraph{H2 (Amplification hypothesis).}
+Under S2, the model's letter prior (as observed under S1) is reinforced, raising $\text{sel}_X(S2)$ above $\text{sel}_X(S1)$ for the model's preferred letter $X$. This should be visible across all patterns, and should yield an accuracy benefit specifically when ground-truth is concentrated on $X$: $\mathrm{Acc}_{S2}(P4, X{=}\hat{X}) > \mathrm{Acc}_{S1}(P4, X{=}\hat{X})$ where $\hat{X}$ is the model's prior letter.
+
+\paragraph{H3 (Robustness hypothesis).}
+Neither H1 nor H2 holds systematically. The paired S2$-$S1 accuracy effect is at or below sampling noise across all (model, dataset, pattern) cells.
+
+H1 and H2 are the hypotheses prior work on in-context learning and on MCQ bias would most naturally predict respectively. H3 is the null that our Phase 0.5 data actually support (\S\ref{sec:phase05}). The Phase 0 pilot (\S\ref{sec:phase0}) initially looked consistent with H2.
+
 \section{Experimental Setup}
 \label{sec:setup}
 
-\subsection{Factors}
-\paragraph{Factor P (Pattern, 4 levels).}
-For a fixed presentation order of the $N$ test questions, we rearrange each question's four options so that the \emph{position of the correct option} across the $N$ questions forms a prescribed sequence, while keeping the A/B/C/D proportion at $25/25/25/25$ (except P4 which is a diagnostic anchor).
-
-\begin{itemize}
-    \item \textbf{P1 Random.} Correct positions drawn i.i.d.\ uniform (seed 42).
-    \item \textbf{P2 Periodic.} Position $k$ is $[\,A,B,C,D\,][k \bmod 4]$, i.e.\ ABCDABCD\ldots
-    \item \textbf{P3 Blocked.} First $N/4$ at A, next $N/4$ at B, then C, then D.
-    \item \textbf{P4 Single letter.} Every correct answer forced to the same letter (an anchor condition replicating~\cite{zheng2024mcq}). Phase~0.5 introduces three variants: all-A, all-B, all-D.
-\end{itemize}
-
-For each question, we move its \emph{correct option text} to the target position and fill the other three positions with the dataset-provided distractors in their original order. Thus the \emph{only} variable that changes across conditions is the correct option's position.
-
-\paragraph{Factor S (Serving mode, 2 levels).}
-\begin{itemize}
-    \item \textbf{S1 Independent.} Each question is a fresh single-question prompt; the model has no access to any history.
-    \item \textbf{S2 Sequential.} The $N$ questions are split into 5 sessions of $40$ questions each. Within a session, each question's prompt includes all previous $(q_i, \hat{a}_i)$ pairs, where $\hat{a}_i$ is the model's own previous letter (the ground truth is \emph{not} revealed). Sessions start with empty context; context is reset across sessions.
-\end{itemize}
-
 \subsection{Models}
-We use three mainstream open-source 7--9B \emph{instruction-tuned} models from different families: Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, and Gemma-2-9B-it. All inference uses bfloat16, greedy decoding with temperature $0$, and $\texttt{max\_new\_tokens}{=}1$. Answers are read by a single forward pass that extracts the final-token logits over letters $\{A,B,C,D\}$ (taking the maximum over case/leading-space variants), following~\cite{zheng2024mcq}.
 
-\subsection{Prompts}
-Following~\cite{zheng2024mcq} \S2.1, we use completion-style prompts (not chat templates) to keep the three models directly comparable. The S1 and S2 prompt shells are summarised in \Cref{fig:prompt}.
+We use three open-source instruction-tuned models from different architectural families, chosen to span model families while matching scale:
+
+\begin{itemize}
+    \item \textbf{Qwen2.5-7B-Instruct}~\cite{qwen2024qwen25,yang2024qwen2}, $7$~B parameters.
+    \item \textbf{Llama-3.1-8B-Instruct}~\cite{dubey2024llama3}, $8$~B parameters.
+    \item \textbf{Gemma-2-9B-it}~\cite{gemma2team2024}, $9$~B parameters.
+\end{itemize}
+
+All three follow a base pre-training $+$ supervised instruction tuning $+$ preference learning pipeline consistent with modern practice~\cite{ouyang2022instructgpt,bai2022anthropichh}. All inference uses bfloat16, greedy decoding with temperature $0$, and $\texttt{max\_new\_tokens}{=}1$.
+
+\subsection{Prompts and answer extraction}
+
+Following \citet{zheng2024mcq} \S2.1 we use \emph{completion-style} prompts (not chat templates) to keep the three models directly comparable, and to match the baseline conditions in that work. \Cref{fig:prompt} summarises the two prompt shells.
 
 \begin{figure}[t]
 \centering
@@ -41,26 +80,40 @@ Following~\cite{zheng2024mcq} \S2.1, we use completion-style prompts (not chat t
 \texttt{...}\\
 \texttt{Question k: ... \ Answer k:}
 \end{minipage}}
-\caption{Prompt templates. In S2 the letters appended as ``Answer $i$:'' are the model's own prior outputs, not the ground truth.}
+\caption{Prompt templates. In S2 the letters appended as ``Answer $i$:'' are the model's own prior outputs. Ground-truth letters are never revealed. The ``Question $i$'' labels are appended by our prompt builder, not generated by the model.}
 \label{fig:prompt}
 \end{figure}
 
-\subsection{Datasets and Sampling}
-\textbf{Phase~0 (pilot).} We stratified-sample $n{=}200$ questions from the MMLU test split, using seed $42$, with at least $2$ items per subject. The 200-question set and its presentation order are held constant across all 72 conditions.
+\paragraph{Answer extraction.}
+We perform a single forward pass and read the logits at the final position over the four letter tokens. To be robust to tokenisation variants, for each letter $X\in\{A,B,C,D\}$ we take the maximum over the four standard variants (``\texttt{A}'', ``\texttt{~A}'', ``\texttt{a}'', ``\texttt{~a}''). The letter with the maximum score is the model's answer. This logit-based reading reproduces the protocol of \citet{zheng2024mcq} and avoids the randomness of sampling. In test runs on $100$ MMLU items we confirmed that this agrees with a greedy-generation protocol on $>99$\% of items.
 
-\textbf{Phase~0.5 (confirmatory).} We stratified-sample $n{=}1000$ from each of two datasets: MMLU and ARC-Challenge (both seed $42$, both held constant across 144 conditions).
+\subsection{Datasets and stratified sampling}
+
+\paragraph{Phase 0 (pilot).}
+$n{=}200$ stratified sample from the MMLU test split~\cite{hendrycks2021mmlu} with seed $42$ and $\ge 2$ items per subject. The $200$-item list and its presentation order are held fixed across all $72$ pilot conditions, so the only source of variation is the rearrangement $\pi$.
+
+\paragraph{Phase 0.5 (confirmatory).}
+Two $n{=}1000$ stratified samples (seed $42$ each): one from MMLU, one from ARC-Challenge~\cite{clark2018arc}. For ARC-Challenge, which natively has variable-count options, we restricted to the 4-option subset. Both samples are frozen across the $144$ confirmatory conditions.
 
 \subsection{Metrics}
+
 \begin{itemize}
-    \item \textbf{Acc:} overall accuracy.
-    \item \textbf{S2$-$S1 paired delta ($\Delta$):} on matched (question, pattern, run) triples, S2 accuracy minus S1 accuracy. Our primary measure of ``context effect''.
-    \item \textbf{$\text{sel}_X$:} proportion of items for which the model's response is $X$.
-    \item \textbf{$\Delta\text{sel}_X$:} $\text{sel}_X(S2) - \text{sel}_X(S1)$---how context shifts the model's letter preference.
-    \item \textbf{KL(selection $\|$ uniform):} concentration of the selection distribution.
+    \item \textbf{Acc:} overall accuracy ($\text{mean over } N$ items).
+    \item \textbf{$\Delta = $ S2$-$S1 paired delta:} on matched (question, pattern, run) triples, S2 accuracy minus S1 accuracy. This is our primary measure of ``context effect'' and controls for per-question difficulty.
+    \item \textbf{$\text{sel}_X$:} fraction of items for which the model's answer is $X$.
+    \item \textbf{$\Delta \text{sel}_X$:} $\text{sel}_X(S2) - \text{sel}_X(S1)$---how context shifts the letter marginal.
+    \item \textbf{$\mathrm{KL}(\text{sel}\,\|\,\text{uniform})$:} divergence of the selection distribution from uniform, measuring concentration.
+    \item \textbf{$\text{nr}_X$ (normalised recall):} accuracy on items whose correct letter is $X$ minus overall accuracy, following \citet{zheng2024mcq}~\S2.2.
 \end{itemize}
 
-\subsection{Condition Matrix}
-Phase~0: $4 \text{ pat.} \times 2 \text{ serv.} \times 3 \text{ runs} \times 3 \text{ models} = 72$ conditions. Phase~0.5: $4 \text{ pat.} \times 2 \text{ serv.} \times 3 \text{ runs (now true variants)} \times 3 \text{ models} \times 2 \text{ datasets} = 144$ conditions.
+\subsection{Condition matrix and compute}
+
+\paragraph{Phase 0:}
+$4\text{ patterns}\times 2\text{ serving}\times 3\text{ runs}\times 3\text{ models}=72$ conditions, completing in $\sim 2$ h on a single A40.
+
+\paragraph{Phase 0.5:}
+$4\text{ patterns}\times 2\text{ serving}\times 3\text{ variants}\times 3\text{ models}\times 2\text{ datasets}=144$ conditions, completing in $9$ h $17$ min total (Qwen $2$ h $20$ m, Llama $2$ h $33$ m, Gemma $4$ h $23$ m---Gemma-2's sliding-window attention falls back to eager mode under S2, slowing inference $\sim 10\times$).
 
 \subsection{Implementation}
-All inference is run with HuggingFace Transformers 4.49 in bfloat16 on a single A40 (48\,GB). Phase~0 completed in $\sim$2\,h; Phase~0.5 in 9\,h 17\,min total (Qwen 2\,h 20\,m $+$ Llama 2\,h 33\,m $+$ Gemma 4\,h 23\,m; Gemma-2's sliding-window attention falls back to eager mode under S2, slowing inference $\sim\!10\times$). The pipeline has $87$ assertions across $7$ unit tests covering pattern generation, option rearrangement, and variant logic.
+
+The full pipeline is implemented in Python with HuggingFace Transformers 4.49~\cite{dubey2024llama3} and PyTorch 2.5, bfloat16 throughout. We ship a complete suite of unit tests ($87$ assertions across $7$ test functions) that cover pattern generation, variant logic, option-rearrangement invariants (correct text always at target letter; distractor identity preserved), and metric computation. All pilot and confirmatory results in the paper were produced by the same code path; the only differences between phases are in the YAML configs for sample size, dataset, and variant selection.

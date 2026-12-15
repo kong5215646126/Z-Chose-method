@@ -1,28 +1,64 @@
 \section{Introduction}
 \label{sec:intro}
 
-Multiple-choice question (MCQ) benchmarks are the dominant form of modern LLM evaluation~\cite{hendrycks2021mmlu,clark2018arc}, but their reliability is repeatedly undermined by \emph{content-independent} biases. Three threads of prior work have, in particular, established that LLMs are not robust MCQ selectors:
-\begin{itemize}
-    \item \textbf{Intra-question position bias.} \citet{zheng2024mcq} show that moving the correct option across A/B/C/D changes model responses in systematic ways; LLMs have stable letter priors (most often toward ``A'' or ``B'') that are unrelated to content.
-    \item \textbf{Demonstration-induced bias.} \citet{turpin2023faithful} replace all few-shot demonstration answers with ``(A)'' and observe accuracy drops of up to $36$~pp on BBH/BBQ, while models rarely acknowledge this bias in their chain-of-thought.
-    \item \textbf{Conversational history echoes.} ``Old Habits Die Hard''~\cite{wang2024oldhabits} documents how earlier turns in a dialogue bias later ones, even when the earlier turns were never scored.
-\end{itemize}
+\subsection{Motivation}
 
-Despite this body of evidence, one natural scenario has been under-examined: \emph{what happens when a model answers a stream of MCQs sequentially, and the stream of ground-truth letters has an exploitable structure?} Concretely, if the correct answer letters follow a periodic pattern ABCDABCD\ldots{} or a blocked pattern AAAA\ldots BBBB\ldots{}, can the model (a) discover the structure from its own historical outputs, and (b) use it to improve subsequent answers? This question is important because:
-\begin{itemize}
-    \item[(a)] It is a direct and controlled measure of in-context, cross-question structure learning;
-    \item[(b)] It cleanly separates two often-conflated mechanisms: \emph{``learning a true regularity and exploiting it''} vs.\ \emph{``having an existing bias amplified by context''};
-    \item[(c)] Methodologically, it forces the design to \textbf{fix the answer proportion} (25/25/25/25) while \textbf{varying only the arrangement}---a design axis orthogonal to all three of the prior works above.
-\end{itemize}
+Multiple-choice question (MCQ) answering is a dominant evaluation format for large language models. Benchmarks such as MMLU~\cite{hendrycks2021mmlu}, ARC-Challenge~\cite{clark2018arc}, CommonsenseQA~\cite{talmor2019csqa}, HellaSwag~\cite{zellers2019hellaswag}, WinoGrande~\cite{sakaguchi2020winogrande}, PIQA~\cite{bisk2020piqa}, TruthfulQA~\cite{lin2022truthfulqa}, BIG-Bench~\cite{srivastava2023bigbench}, BBH~\cite{suzgun2023bbh}, and the composite HELM~\cite{liang2023helm} all rely on it. The format is attractive because it reduces free-form generation to a four-way classification whose metric is unambiguous; but it is also a format in which \emph{content-independent} artifacts can sway accuracy.
 
-\paragraph{Pilot and replication.} We proceed in two carefully-tiered studies. First, a Phase~0 pilot on $n{=}200$ MMLU questions across three 7--9B instruction-tuned models (Qwen2.5-7B, Llama-3.1-8B, Gemma-2-9B) across four patterns (random, periodic, blocked, all-A) and two serving modes (independent, sequential). This pilot produced a seemingly striking finding: under P4 all-A, sequential answering boosted Llama's accuracy by $+6.5$~pp and Gemma's by $+4.0$~pp, with $\text{sel}_A$ rising monotonically from S1 to S2 across \emph{all} (model$\times$pattern) cells---pointing toward a ``context amplifies selection bias'' narrative.
+Three well-documented threads of prior work, taken together, have made the case that LLMs are not robust MCQ selectors:
 
-We then conducted a strict replication (Phase~0.5) that (i) enlarged $n$ to $1000$ per dataset, (ii) added ARC-Challenge, (iii) introduced three genuine structural variants per non-random pattern (phase-shifted periodicity for P2; permuted block orders for P3; alternative target letters all-A/B/D for P4), and (iv) kept everything else identical. The pilot findings did not survive: the Llama P4 all-A $+6.5$~pp collapses to $-0.002$; 24 (model$\times$dataset$\times$pattern) cells all fall within $|\Delta| \le 0.017$; and letter-level amplification is model-idiosyncratic rather than systematic.
+\paragraph{Intra-question position priors.}
+\citet{zheng2024mcq} benchmark $20$ LLMs on MMLU, ARC, and CSQA by permuting the position of the correct option within each question. They find that LLMs have stable, model-specific letter priors (most often toward ``A'' or ``B'') that are unrelated to content, and propose PriDe to debias. \citet{pezeshkpour2024order} reach a similar conclusion by permuting \emph{option orderings} within each question, reporting accuracy swings of up to $75$\% on GPT-4. \citet{robinson2023mcq} examine multiple formulations (letter vs.\ text, cloze vs.\ MCMC) and find letter-level answer selection is systematically preferred over log-likelihood-of-content selection. \citet{holtzman2021surface} identify ``surface form competition'' as a related failure mode: higher-probability answers are often not the correct ones because probability mass is split across paraphrases of the right answer.
 
-\paragraph{Contributions.}
+\paragraph{Few-shot demonstration bias.}
+\citet{lu2022fantastically} show that simply permuting the order of few-shot demonstrations changes GPT-3 accuracy by tens of points; \citet{min2022rethinking} show that even replacing demonstration labels with random labels does less harm than expected, isolating format over content as the key driver; \citet{zhao2021calibrate} characterise majority-, recency-, and common-token biases and propose contextual calibration. In the sharpest version of this phenomenon, \citet{turpin2023faithful} show that if all few-shot correct answers are replaced with ``(A)'', chain-of-thought accuracy on BBH and BBQ drops by up to $36$~pp while the model's natural-language explanation almost never acknowledges this spurious bias.
+
+\paragraph{History and primacy effects.}
+\citet{wang2023primacy} document a ``primacy effect'' in ChatGPT: earlier-presented options are preferred over later ones even after controlling for content. \citet{liu2024lostmiddle} and \citet{shi2023distracted} further show that information buried mid-context or surrounded by irrelevant tokens receives less attention than information at the edges. \citet{levy2024sametask} demonstrate accuracy degradation purely as a function of input length.
+
+Across these threads a shared message emerges: LLMs are sensitive to arrangement-level, content-independent features of their input. What has not been systematically examined, however, is a specific but very natural scenario:
+
+\begin{quote}
+\emph{When a model answers a stream of MCQs sequentially, and the stream of ground-truth letters has an exploitable regularity across questions, does the model (a) discover that regularity from its own previous outputs, and (b) exploit it to improve subsequent accuracy?}
+\end{quote}
+
+This is distinct from all three threads above. The within-question manipulations of~\cite{zheng2024mcq,pezeshkpour2024order,robinson2023mcq} do not involve any inter-question signal. The few-shot manipulations of~\cite{turpin2023faithful,lu2022fantastically,min2022rethinking} inject bias through a \emph{labelled} prefix (correct answers are shown). Our scenario is strictly weaker: no ground-truth feedback is provided; the only cross-question signal available is the model's own answer history. This is the signal that most closely resembles a realistic ``taking a test in order'' deployment.
+
+\subsection{Why this question matters}
+
+The question matters on three fronts.
+
+\paragraph{In-context learning capability.}
+Theoretical work frames in-context learning either as implicit Bayesian inference over latent regularities~\cite{xie2022bayesian} or as a sort of in-weight gradient descent~\cite{vonoswald2023icl,garg2022transformers}, aided by induction heads~\cite{olsson2022induction}. Each of these frames predicts that a cleanly predictable pattern in the (question $k$, answer letter $k$) sequence---such as a period-4 cycle ABCDABCD\ldots---should in principle be extractable. Whether this happens empirically, on real benchmarks and real models, is unclear.
+
+\paragraph{Benchmark reliability.}
+Many widely-used benchmarks~\cite{hendrycks2021mmlu,clark2018arc,talmor2019csqa,zellers2019hellaswag,sakaguchi2020winogrande} ship with a particular ordering of questions. If that happens to produce an accidentally learnable sequence of correct letters, then reported scores partially reflect the model's ability to pick up that structure rather than its understanding. A direct test of this possibility is methodologically necessary.
+
+\paragraph{Mechanism isolation.}
+The literature conflates two mechanisms:
 \begin{enumerate}
-    \item We introduce a \textbf{proportion-fixed, structure-varied} MCQ paradigm that isolates \emph{arrangement} from \emph{proportion}, complementing prior intra-question and few-shot bias work.
-    \item We report a complete replication case study: a plausible pilot effect ($+6.5$~pp) is not reproduced at $n{=}1000$, with the data showing the effect was a letter- and dataset-specific artifact.
-    \item We establish a \textbf{robustness result}: across 2 datasets $\times$ 3 models $\times$ 4 patterns $\times$ 2 serving modes $\times$ 3 runs $=$ 144 conditions, sequential context changes accuracy by $|\Delta| \le 0.017$ everywhere. This observation stands in contrast to the sensitivity narratives of~\cite{zheng2024mcq,turpin2023faithful,wang2024oldhabits} and suggests a new question: \emph{what, if anything, can break this robustness?}
-    \item We open-source all code, the two $1000$-question stratified splits, 216 raw JSONL logs (72 Phase~0 $+$ 144 Phase~0.5), aggregated tables, and plotting scripts.
+    \item \textbf{Regularity learning.} The model extracts a true cross-question rule and applies it.
+    \item \textbf{Prior amplification.} The model's \emph{pre-existing} letter preference gets reinforced by seeing itself emit that letter earlier.
+\end{enumerate}
+When the test design has the correct answer concentrated on the model's preferred letter (e.g.\ all-A on an A-preferring model), these two mechanisms both predict accuracy gains and are indistinguishable. A design that \emph{decouples proportion from arrangement}---by holding A/B/C/D at $25/25/25/25$ while varying structure---can tell them apart.
+
+\subsection{Approach: Pilot, replicate, generalise}
+
+We study the question in two carefully tiered studies on three widely-deployed 7--9B instruction-tuned open-source models (Qwen2.5-7B~\cite{qwen2024qwen25,yang2024qwen2}, Llama-3.1-8B~\cite{dubey2024llama3,touvron2023llama2}, Gemma-2-9B~\cite{gemma2team2024}).
+
+\paragraph{Phase 0 (pilot, $n{=}200$ MMLU, 72 conditions).}
+We stratified-sample 200 MMLU questions and construct four patterns (random, periodic ABCDABCD\ldots, blocked AAAA\ldots BBBB\ldots, all-A) each under two serving modes (independent S1 and sequential S2). The pilot produced two striking signals: (i) truly predictable patterns (P2 periodic, P3 blocked) were \emph{not} exploited; (ii) under P4 all-A, Llama's S2 accuracy was $+6.5$~pp above S1 and Gemma's was $+4.0$~pp above S1, with $\text{sel}_A$ rising monotonically from S1 to S2 across \emph{all} 12 (model$\times$pattern) cells. The most parsimonious interpretation was: sequential context amplifies the existing letter prior, which helps when ground-truth is concentrated on the preferred letter and hurts otherwise.
+
+\paragraph{Phase 0.5 (confirmatory, $n{=}1000\times\{\text{MMLU,ARC}\}$, 144 conditions).}
+To confirm the pilot, we (i) expanded to $n{=}1000$ per dataset, (ii) added ARC-Challenge as a second dataset, (iii) introduced three structural variants per non-random pattern (phase-shifted periodicity for P2; permuted block orders for P3; alternative target letters all-A/B/D for P4) so the three runs would have real between-run variance, and (iv) kept prompt format, session size, logit-based reading, and model set identical to the pilot. The pilot's main positive signal did not survive. Across the 24 (model$\times$dataset$\times$pattern) cells, all paired S2$-$S1 deltas fall within $|\Delta|\le 0.017$; the Llama all-A $+6.5$~pp effect collapses to $-0.002$ on MMLU and $+0.001$ on ARC. The letter-level ``amplification'' pattern is not universal: 8 of 18 target-letter cells in the P4 variants are \emph{negative}, meaning context \emph{suppresses} the target letter relative to independent answering.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+    \item We introduce a \textbf{proportion-fixed, structure-varied} MCQ paradigm (\S\ref{sec:setup}) that isolates \emph{arrangement} from \emph{proportion}, complementing the within-question manipulations of~\cite{zheng2024mcq,pezeshkpour2024order,robinson2023mcq} and the few-shot manipulations of~\cite{turpin2023faithful,lu2022fantastically,min2022rethinking}.
+    \item We report a complete \textbf{replication case study} (\S\ref{sec:phase0}--\S\ref{sec:phase05}): a plausible, well-documented $+6.5$~pp pilot effect does not reproduce under $n{=}1000$ with genuine between-run variance, and we explain exactly why the pilot was misleading (\S\ref{sec:phase05}).
+    \item We establish a \textbf{robustness result}: across $144$ conditions sequential context changes accuracy by $|\Delta|\le 0.017$ everywhere. Letter-level amplification is model-idiosyncratic and non-systematic (\S\ref{sec:phase05_letter}).
+    \item We present \textbf{additional analyses} that further characterise this robustness: session-internal accuracy trajectories, KL evolution across patterns, and the cross-serving stability of each model's letter prior (\S\ref{sec:extended}).
+    \item We discuss methodological implications for pilot-study design in LLM evaluation (\S\ref{sec:discussion}), practical implications for MCQ benchmark construction, and a concrete follow-up experiment (``S3 feedback'') that would distinguish the ``no mechanism'' and ``no supervisory signal'' interpretations.
+    \item We open-source all code, two $1000$-question stratified splits, 216 raw JSONL logs, aggregated tables, plotting scripts, and $87$ unit-test assertions.
 \end{enumerate}

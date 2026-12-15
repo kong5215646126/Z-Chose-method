@@ -1,0 +1,99 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{A robustness result, not a null result}
+
+It is tempting to read Phase 0.5 as a flat null, but we think the more useful framing is a \emph{robustness} statement. Across $144$ carefully controlled conditions---three model families, two benchmarks, four patterns of ground-truth-letter sequence, two serving modes, three variants per non-random pattern---the paired S2$-$S1 accuracy effect is bounded by $|\Delta|\le 0.017$ everywhere; the median $|\Delta|$ is under $0.006$. Sequential context is thus neither an exploitable signal nor a systematic distraction for current 7--9B instruction-tuned LLMs.
+
+This robustness stands in deliberate contrast to the sensitivity narratives of nearby literature:
+\begin{itemize}
+    \item \citet{zheng2024mcq}, \citet{pezeshkpour2024order}, and \citet{robinson2023mcq} document strong within-question letter and order sensitivities.
+    \item \citet{turpin2023faithful}, \citet{lu2022fantastically}, \citet{min2022rethinking} and \citet{zhao2021calibrate} document strong sensitivities to few-shot demonstration content and order.
+    \item \citet{liu2024lostmiddle} and \citet{shi2023distracted} document sensitivities to context length and position of relevant content.
+    \item \citet{wang2023primacy} documents primacy effects in ChatGPT's answers.
+\end{itemize}
+Our contribution is to show that these sensitivities do \emph{not} straightforwardly extend to cross-question structure under self-produced context. Prior manipulations all inject bias into signal the model is directly consuming: option lists, labelled demos, admitted mistakes, position-shifted evidence. Our manipulation lives one abstraction level further away: in the statistical regularity of the sequence of self-produced letter outputs. At \emph{that} level, the current 7--9B instruct generation of open-source models is strikingly stable.
+
+\subsection{A compact characterisation: ``state-free predictor with non-amplifiable priors''}
+
+A compact picture that fits all our data:
+
+\begin{itemize}
+    \item \textbf{Letter priors exist.} Under S1, each model has a clear preferred-letter profile that is dataset-dependent (\Cref{tab:s1_profile}). This replicates~\cite{zheng2024mcq} on new models (Qwen 2.5, Llama 3.1, Gemma 2).
+    \item \textbf{But the priors are not amplified by self-history.} The $\Delta\text{sel}_X$ table (\Cref{tab:phase05_selx}) exhibits both amplification and suppression, with signs flipping by (model, dataset, letter) in a way inconsistent with a universal amplification mechanism.
+    \item \textbf{Nor is cross-question structure extracted.} Periodicity and blocking---both admitting simple exact rules---produce no detectable positive $\Delta$. This is prima facie evidence against several leading accounts of in-context learning~\cite{xie2022bayesian,vonoswald2023icl,olsson2022induction} at least \emph{for this specific pattern class and model scale}.
+\end{itemize}
+
+We call this picture the \emph{state-free predictor with non-amplifiable priors}: the model has stable biases, but they act as a within-question idiosyncrasy rather than as a context-reinforcible state.
+
+\subsection{Possible mechanisms behind the robustness}
+
+Why might current instruction-tuned LLMs behave this way? Several non-exclusive hypotheses:
+
+\paragraph{Instruction tuning filters distal signal.}
+Supervised instruction tuning~\cite{wei2022flan,ouyang2022instructgpt,chung2024flant5} and preference training~\cite{bai2022anthropichh} train the model on prompts whose correct answer rarely depends on distal, statistical features of a prior turn's letter output. A plausible outcome is that the model learns to ignore such features entirely. A base-model vs.\ instruct-model comparison on our setup would directly test this.
+
+\paragraph{The signal is too weak relative to the question signal.}
+The question text itself provides very strong evidence (in our data, $66$--$90$\% of items are answered correctly even in S1). Any Bayesian learner integrating weak distal evidence over strong question-level evidence should give almost no weight to the former. This matches the Bayesian framing of ICL~\cite{xie2022bayesian}.
+
+\paragraph{No supervisory signal to anchor extraction.}
+S2 shows the model its own outputs, never the ground truth. If the model \emph{can} in principle learn ``next letter follows previous letter + 1 mod 4'', it still needs a reliable training signal to actually do so. The $S3$ feedback condition we outline in \S\ref{sec:conclusion} directly tests this.
+
+\paragraph{Pattern complexity matches poorly with induction head capacity.}
+Induction heads~\cite{olsson2022induction} are strongest for repeated-token patterns and short-range dependencies. A period-$4$ cycle of letter identity is short-range in some sense but non-trivial in that it requires abstraction over content. It may fall outside the operational sweet spot of current induction heads.
+
+We do not pick a winner among these; each is testable with a modest extension of our paradigm.
+
+\subsection{Methodological implications for pilot-study design}
+
+Our Phase 0 $\to$ Phase 0.5 transition is itself a methodological contribution. We have shown that a plausible $+6.5$~pp pilot effect can evaporate under three concrete design upgrades that do \emph{not} involve additional subtle statistics or additional models: enlarging $n$, adding a second dataset, and introducing genuine between-run variants.
+
+Three recommendations fall out:
+
+\begin{enumerate}
+    \item \textbf{Report at least one principled source of between-run variance.} ``$3$ runs'' with identical settings yields $0$ std and conveys false precision. In our case the three structural variants per pattern provided a cheap and transparent source of variance.
+    \item \textbf{Target variant generality, not single-anchor generality.} A result under ``all-A'' may reflect the special status of ``A'' for the model rather than a general phenomenon. Phase 0.5 shows that moving from all-A to all-B can \emph{reverse} the sign of $\Delta\text{sel}$.
+    \item \textbf{When pilot $n$ is small, declare it so and anchor the main claim on $n \ge 10^3$ confirmatory runs.} The Phase 0 vs.\ Phase 0.5 standard-error contrast alone---$\approx 0.035$ vs.\ $\approx 0.015$---is enough to erase a 2-SE effect.
+\end{enumerate}
+
+These are not novel recommendations; they are standard experimental hygiene. But we have shown concretely how they matter for an LLM-evaluation setting that looks superficially like a well-designed study.
+
+\subsection{Implications for MCQ benchmark design}
+
+The practical takeaway cuts in two directions.
+
+\paragraph{Within-question balance remains necessary.}
+Because each model has a stable S1 letter prior (Table~\ref{tab:s1_profile}) that under P4 variants can swing accuracy by $\pm 10$~pp depending on target letter (consistent with~\cite{zheng2024mcq,pezeshkpour2024order}), benchmark designers should continue to balance the position of correct options across questions or report accuracy averaged over shuffled orders.
+
+\paragraph{Cross-question shuffling is not necessary.}
+At $7$--$9$B instruction-tuned scale, the arrangement of correct letters \emph{across} questions neither helps nor hurts. A benchmark that happens to ship with a periodic or blocked sequence of correct letters is not a leakage vector.
+
+\paragraph{Score variance from this axis is small.}
+The $\pm 0.017$ ceiling on $|\Delta|$ in our table is itself a useful datum: for comparable models and benchmarks, serving-mode-induced accuracy variance can be budgeted at $\le 2$~pp.
+
+\subsection{Positioning relative to cognitive-psychology probes}
+
+Our paradigm is closely related in spirit to the probabilistic reversal learning task (PRLT) in Reflection-Bench~\cite{li2024reflection} and to classical cognitive-psychology methods applied to LLMs~\cite{binz2023gpt3cog,hagendorff2023machine}. The key distinctions are: (a) we hold the task space fixed (standard MMLU/ARC questions) and vary only the \emph{structure of correct answers across those questions}, whereas PRLT varies the reward contingency itself; (b) we provide no feedback and no reward shaping. These make our paradigm a cleaner probe of pure in-context structural learning but a less realistic probe of belief-revision dynamics.
+
+\subsection{A testable alternative: feedback-augmented sequential answering (S3)}
+
+The most informative follow-up is a condition---call it \textbf{S3 Feedback}---that is identical to S2 except that each question's prompt also includes the \emph{ground-truth} letter for all prior questions in the session, not just the model's own answer. Three predictions distinguish competing accounts:
+
+\begin{itemize}
+    \item If S3 matches S2 ($\Delta\approx 0$ for P2/P3), then the limiting factor is \emph{mechanism}: current instruction-tuned LLMs lack the capacity to extract cross-question structure, feedback or not.
+    \item If S3 shows large positive $\Delta$ for P2/P3 but S2 does not, then the limiting factor is \emph{signal}: the model can in principle learn the pattern but needs a supervisory anchor, as suggested by the Bayesian framing of ICL~\cite{xie2022bayesian}.
+    \item If S3 only improves P3 (blocked, which is the simpler rule) but not P2 (periodic), that would further isolate \emph{rule complexity} as the key bottleneck.
+\end{itemize}
+
+We leave the S3 experiment as the natural Phase 1 of the overall programme, estimated at an additional $72$--$108$ conditions on the same hardware.
+
+\subsection{Limitations}
+
+\begin{enumerate}
+    \item \textbf{Scale.} We have only tested 7--9B instruction-tuned models. Scaling laws~\cite{kaplan2020scaling,hoffmann2022chinchilla} suggest meaningful behavioural differences emerge above $\sim 30$~B parameters. Larger and reasoning-trained models may behave differently, especially on P2 periodicity.
+    \item \textbf{No feedback.} S2 shows only the model's own outputs; the S3 experiment above is required to rule out ``no supervisory signal'' interpretations.
+    \item \textbf{Two English benchmarks.} MMLU and ARC-Challenge only. Multilingual and domain-specific MCQ sets (e.g.\ medical, legal) may differ; so may multimodal MCQ (e.g.\ image-grounded).
+    \item \textbf{Fixed session size.} All experiments use $40$-item sessions. \citet{liu2024lostmiddle} and \citet{levy2024sametask} suggest session length is a non-trivial axis of variation.
+    \item \textbf{Completion-style prompting.} We matched~\cite{zheng2024mcq} by using completion-style prompts rather than chat templates. Instruction-tuned models may behave differently under their native chat interface, especially if chat formatting activates different attention patterns.
+    \item \textbf{Single answer-extraction protocol.} We use logit-based reading over single letters. The log-likelihood-of-content and cloze protocols characterised by \citet{robinson2023mcq} could yield different absolute numbers; we expect the qualitative robustness result to be stable but have not verified this.
+\end{enumerate}

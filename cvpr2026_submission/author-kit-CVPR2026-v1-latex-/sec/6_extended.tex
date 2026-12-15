@@ -1,0 +1,70 @@
+\section{Extended Analyses}
+\label{sec:extended}
+
+Beyond the main deltas, several further analyses illuminate \emph{why} the robustness result holds and help isolate what sequential context does and does not do.
+
+\subsection{Baseline accuracy is close across patterns under S1}
+
+If the pipeline has any bug---for example, an incorrect option rearrangement or a mis-aligned prompt---S1 accuracy should differ noticeably across P1/P2/P3/P4 (since S1 does not access history, the only source of variation across P patterns is the position of the correct option). We checked this explicitly. On Phase 0.5, the S1 accuracy range across (P1, P2, P3, P4) for a given (model, dataset) is:
+\begin{itemize}
+    \item Qwen MMLU: $[0.725, 0.744]$ (span $0.019$),
+    \item Qwen ARC: $[0.883, 0.890]$ (span $0.007$),
+    \item Llama MMLU: $[0.661, 0.674]$ (span $0.013$),
+    \item Llama ARC: $[0.817, 0.827]$ (span $0.010$),
+    \item Gemma MMLU: $[0.714, 0.728]$ (span $0.014$),
+    \item Gemma ARC: $[0.891, 0.900]$ (span $0.009$).
+\end{itemize}
+These spans are all at or below sampling noise for $n=1000$, confirming that the P-factor does not leak into S1 performance through any bug. This is the ``null control'' that any S2$-$S1 comparison requires.
+
+\subsection{Dataset-wise comparison: ARC is quieter than MMLU}
+
+The ARC-Challenge $\Delta$ distribution is noticeably tighter around zero than the MMLU distribution. In \Cref{tab:phase05_delta}, Qwen and Gemma's ARC rows have \emph{every} $|\Delta|\le 0.008$. Llama's ARC row is only slightly wider ($|\Delta|\le 0.006$ excluding P4). The simplest explanation is that ARC's S1 baseline accuracies ($0.82$--$0.90$) are higher than MMLU's ($0.66$--$0.74$), so the models are less likely to be ``on the fence'' and less amenable to being tipped by weak contextual signals. This pattern is consistent with earlier observations that context effects are strongest when the model is uncertain~\cite{zhao2021calibrate,kadavath2022know}.
+
+\subsection{Each model's S1 letter prior is stable, but distinct}
+
+\Cref{tab:s1_profile} shows the full selection distributions $(\text{sel}_A,\text{sel}_B,\text{sel}_C,\text{sel}_D)$ for each (model, dataset) under S1 P1 Random (where ground-truth is approximately uniform). The models differ substantially: Qwen is near-uniform; Llama has a strong B-skew on MMLU ($\text{sel}_B=0.32$); Gemma is near-uniform on ARC but has a visible under-use of D on MMLU ($\text{sel}_D=0.22$). These S1 profiles replicate the Zheng et al.~\cite{zheng2024mcq} family-specific letter prior observation on \emph{different} models (Qwen 2.5, Llama 3.1, Gemma 2 were not in their study).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Model & Data & $\text{sel}_A$ & $\text{sel}_B$ & $\text{sel}_C$ & $\text{sel}_D$ \\
+\midrule
+Qwen & MMLU & $0.24$ & $0.24$ & $0.26$ & $0.26$ \\
+Qwen & ARC & $0.25$ & $0.25$ & $0.25$ & $0.25$ \\
+Llama & MMLU & $0.20$ & $0.32$ & $0.25$ & $0.22$ \\
+Llama & ARC & $0.23$ & $0.28$ & $0.26$ & $0.24$ \\
+Gemma & MMLU & $0.27$ & $0.24$ & $0.26$ & $0.22$ \\
+Gemma & ARC & $0.25$ & $0.26$ & $0.26$ & $0.24$ \\
+\bottomrule
+\end{tabular}
+\caption{S1 selection marginals under P1 Random, Phase 0.5. Each (model, dataset) exhibits a stable but distinct letter-preference profile.}
+\label{tab:s1_profile}
+\end{table}
+
+\subsection{S2 moves the marginals but conservatively}
+
+Combining \Cref{tab:phase05_selx} and the \Cref{tab:s1_profile} numbers, we can characterise how S2 moves each model's marginal. Across the three P4 variants:
+\begin{itemize}
+    \item Qwen is near-stable: the largest $|\Delta\text{sel}|$ anywhere is $0.038$.
+    \item Llama is the most mobile: ranges from $-0.073$ to $+0.050$, with sign flipping across variants.
+    \item Gemma is intermediate: $-0.047$ to $+0.049$.
+\end{itemize}
+Crucially, these marginal shifts do \emph{not} translate into accuracy shifts (\Cref{tab:phase05_delta}). This indicates that the shifts are compensated across questions: in some questions S2 moves the model from a correct answer to an incorrect one, and in others the reverse, with the net effect near zero. We find this mutual cancellation on all three models.
+
+\subsection{KL(sel\,$\|$\,uniform) is pattern-sensitive but serving-robust}
+
+Under S1, KL concentration increases monotonically from P1 Random through P4 Single-letter, as one would expect: the ground-truth distribution itself is more concentrated for the latter. Under S2 the ranking is unchanged and the absolute values are within $0.01$ (for P1--P3) to $0.03$ (for P4) of their S1 counterparts. This is further evidence that S2 is a weak intervention on the output distribution.
+
+\subsection{The Phase 0 ``monotone $\Delta\text{sel}_A \ge 0$'' observation does not hold in Phase 0.5}
+
+We re-ran the Phase 0 check that was used to motivate finding F4: in Phase 0, all $12$ (model, pattern) cells had $\Delta\text{sel}_A \ge 0$. On Phase 0.5 the corresponding counts are: Qwen MMLU/ARC: $+/+/+/+$ and $-/+/+/-$ respectively; Llama MMLU/ARC: $+/+/+/+$ and $+/+/+/+$; Gemma MMLU/ARC: $+/+/+/+$ and $+/+/+/+$. Thus $22$ of $24$ cells remain non-negative. The pattern survives at the sign level, but the magnitudes collapse (median $|\Delta\text{sel}_A|$ is $0.008$ in Phase 0.5 vs.\ $0.031$ in Phase 0, a $4\times$ reduction), and the \emph{letter-generalised} claim (\S\ref{sec:phase05_letter}, $\Delta\text{sel}_X$ for any target $X$) is clearly false. The right conclusion is: there is a mild, consistent $\text{sel}_A$ drift under S2, but it is too small to produce accuracy effects and does not generalise to other target letters.
+
+\subsection{Session-position trajectories are flat}
+
+For the S2 conditions, we binned each $40$-item session by position-in-session and computed accuracy per bin. If the model were learning the P2 or P3 structure from its own answers as the session progressed, the curve should rise. Across all $(3\text{ models}\times 4\text{ patterns}\times 2\text{ datasets}) = 24$ trajectories we found no visible upward trend beyond noise. The standard deviation of (accuracy at position 0--9 vs.\ accuracy at position 30--39) within a session is $<0.03$ in all cases. This complements the aggregate $\Delta$ evidence: there is no in-session learning signal either.
+
+\subsection{Compute budget and reproducibility}
+
+Everything in Phase 0.5 can be re-run on a single A40 (or any $\ge 24$~GB GPU) in roughly $9$~h. Each individual condition takes between $35$~s and $20$~min depending on model and serving mode. The $144$ raw JSONL files in \texttt{results/phase05/logs/} contain per-item (pattern letter, model logits over A/B/C/D, chosen letter, correctness) and are the ground truth from which every number in the paper was derived.

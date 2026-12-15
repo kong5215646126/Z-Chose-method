@@ -1,8 +1,0 @@
-\section{Conclusion}
-\label{sec:conclusion}
-
-We asked whether LLMs can exploit \emph{cross-question answer-sequence structure} during sequential MCQ answering. A $200$-item pilot (Phase~0) produced an intriguing $+6.5$~pp gain for Llama-3.1-8B under the all-A anchor, which initially suggested that sequential context amplifies existing selection bias. A strict replication (Phase~0.5) at $n{=}1000$ per dataset, over MMLU and ARC-Challenge, with three structural variants per non-random pattern, overturned that interpretation. The pilot effect collapses to $-0.002$; across $144$ conditions the paired S2$-$S1 accuracy effect is bounded by $|\Delta| \le 0.017$; letter-level amplification is model-idiosyncratic rather than universal.
-
-The resulting picture is that current 7--9B instruction-tuned LLMs carry \emph{stable but non-amplifiable} letter priors and do \emph{not} extract usable structure from self-produced answer sequences. Combined with existing findings on within-question position bias, this gives a more precise claim: the bias lives in the way each question is answered, not in the way a stream of answers evolves. Our complete code, data, 216 raw JSONL logs, and plotting pipeline are released to enable direct scrutiny of this claim at larger scales and under feedback-augmented variants.
-
-\paragraph{Reproducibility.} All code, sampled datasets, raw logs, and plotting scripts are at \url{https://github.com/anonymous/Z-Chose-method}. The complete pipeline (Phase~0 + Phase~0.5) can be re-run on a single A40 in roughly $11$ wall-clock hours.
