@@ -1,67 +1,20 @@
 \section{Related Work}
 \label{sec:related}
 
-Our study sits at the intersection of (i) MCQ-bias diagnostics, (ii) in-context learning theory and practice, (iii) long-context / history sensitivity, (iv) instruction-tuned LLM behaviour, and (v) replication methodology for LLM evaluation. We review each cluster in turn.
+\paragraph{Letter and position bias in MCQ.}
+\citet{zheng2024mcq} show that LLMs carry stable preferences for particular option IDs and remove them with a prior estimated from permuted options. Reordering options changes answers substantially~\cite{pezeshkpour2024order}, and the scoring rule matters: letter prediction and option likelihood give different results~\cite{robinson2023mcq,holtzman2021surface}, and first-token letter probabilities can disagree with the text an instruction-tuned model would generate~\cite{wang2024myanswer}. Leaderboard rankings move when answer order or symbols change~\cite{alzahrani2024benchmarks}. Related position effects appear when LLMs judge pairs of responses~\cite{wang2024fair,zheng2023judge} and when ChatGPT ranks labels~\cite{wang2023primacy}. All of these manipulate one prompt at a time. We hold the within-question format fixed and vary the order of correct letters \emph{across} questions.
 
-\subsection{Position and option-order biases in MCQ}
+\paragraph{Few-shot and prompt sensitivity.}
+Few-shot accuracy depends on the order of demonstrations~\cite{lu2022fantastically}, on label frequency and recency~\cite{zhao2021calibrate}, and much less than expected on whether demonstration labels are correct~\cite{min2022rethinking}. Making every few-shot answer ``(A)'' biases models toward A without the bias appearing in their explanations~\cite{turpin2023faithful}. Formatting choices alone can move accuracy by tens of points~\cite{sclar2024formatting}, which argues for evaluating across several prompts~\cite{mizrahi2024multiprompt}. Our S2 condition differs from few-shot prompting in two ways: the earlier answers are the model's own outputs, and their correctness is never revealed.
 
-\paragraph{Within-question manipulations.}
-\citet{zheng2024mcq} benchmark 20 LLMs on three MCQ datasets by swapping the position of the correct option; they show that LLMs have stable, model-specific letter priors (most often toward A or B) that are decoupled from content. They introduce the ``PriDe'' method as a prior-removing debiasing step. Independently and concurrently, \citet{pezeshkpour2024order} permute option orders within each question on GPT-4 and PaLM-2 and report accuracy swings of up to $75$\%; permutation-invariant answers are the exception rather than the rule. \citet{robinson2023mcq} compare three MCQ answer-extraction strategies (letter prediction, option-text log-likelihood, cloze-style scoring) and find that letter-based selection is both the most popular in evaluation harnesses and the most susceptible to position bias. \citet{holtzman2021surface} show that ``surface form competition''---probability mass split across different paraphrases of the right answer---creates a parallel mechanism that makes highest-probability answers a biased estimator of model belief.
+\paragraph{History and long context.}
+Models attend unevenly over long inputs~\cite{liu2024lostmiddle}, are distracted by irrelevant context~\cite{shi2023distracted}, and degrade as inputs grow~\cite{levy2024sametask}. Earlier turns pull later answers toward earlier behaviour~\cite{simhi2026oldhabits}, and models tend to agree with views expressed in context~\cite{sharma2024sycophancy}. Our results separate two parts of this effect: a shift caused by the multi-question prompt format itself, and a shift that accumulates as answers build up. Only the first is visible in our data.
 
-\paragraph{Few-shot ordering and labels.}
-In a complementary direction, \citet{lu2022fantastically} demonstrate that merely permuting the order of few-shot demonstrations changes GPT-3 accuracy on 6 datasets by tens of points, with no particular ordering being universally best. \citet{min2022rethinking} isolate \emph{format} from \emph{content} by replacing demonstration labels with random labels and find that accuracy barely moves, suggesting the model learns the task format rather than input--label associations. \citet{zhao2021calibrate} formalise three few-shot biases---majority label bias, recency bias, and common-token bias---and remove them with contextual calibration. \citet{turpin2023faithful} push this further by replacing all few-shot correct answers with ``(A)'' and observing accuracy drops up to $36$~pp on BBH/BBQ with GPT-3.5 and Claude 1.0, with the chain-of-thought explanation almost never acknowledging the spurious bias. \citet{reynolds2021prompt} and \citet{sclar2024formatting} widen the picture: small format details---linebreaks, delimiters, casing---produce large accuracy variance on otherwise identical prompts.
+\paragraph{In-context learning.}
+Transformers can learn simple functions from examples in context~\cite{garg2022transformers,akyurek2023learning,vonoswald2023icl}, a behaviour that has been explained as implicit Bayesian inference~\cite{xie2022bayesian} and that depends on properties of the training data~\cite{chan2022data}; see~\cite{dong2024iclsurvey} for a survey. These results suggest a periodic letter sequence could be exploited. We find that it is not, at least when the sequence is carried only by the model's own answers inside long MCQ prompts.
 
-\paragraph{Relation to our work.}
-All of the MCQ-bias work above operates \emph{within} a single question or \emph{within} a single few-shot prefix: the model's inputs on a single query are varied, and the output on that query is examined. Our study is orthogonal: we vary the \emph{sequence} of correct letters \emph{across} questions while holding both the within-question option order and the overall letter proportion fixed. This surfaces a dimension of context sensitivity none of the above works target.
+\paragraph{Instruction tuning.}
+All three models are instruction-tuned with supervised data and preference optimisation~\cite{ouyang2022instructgpt,wei2022flan,chung2024flant5,rafailov2023dpo}. Instruction tuning changes how models respond to formats and context, which is one reason we report results for three model families.
 
-\subsection{In-context learning: capacity and limits}
-
-\citet{brown2020gpt3} first popularised in-context learning as a defining capability of large LMs. Theoretical accounts since then have ranged from implicit Bayesian inference over latent regularities~\cite{xie2022bayesian}, through gradient-descent-like updates in attention~\cite{vonoswald2023icl,garg2022transformers}, to the discovery of ``induction heads'' that match surface patterns and extrapolate them~\cite{olsson2022induction}. The \citet{dong2024iclsurvey} survey consolidates the landscape, emphasising that ICL capability scales non-monotonically with data, is highly task-sensitive, and interacts with the choice of label-space encoding. \citet{wei2022cot}, \citet{kojima2022zerocot} and \citet{wang2023selfconsistency} establish that stepwise prompting elicits latent reasoning behaviour.
-
-Our Phase 0.5 finding---that current 7--9B instruct LLMs do \emph{not} extract exploitable regularities from a perfectly periodic self-produced answer sequence---is a concrete datapoint on the capability side of this literature. The three leading theoretical accounts above each predict, under their respective framings, that a period-4 cycle in the answer-letter stream should at least weakly show up in next-answer probabilities. In our data, it does not, at this scale and under instruction tuning.
-
-\subsection{History effects, long context, and primacy}
-
-The literature on how LLMs use context beyond the immediately relevant content is particularly relevant to our S2 setting. \citet{liu2024lostmiddle} show that documents placed in the middle of a long context are attended to less than those at the edges. \citet{shi2023distracted} show that irrelevant surrounding text significantly reduces reasoning accuracy. \citet{levy2024sametask} isolate pure input length as a cause of degradation. \citet{wang2023primacy} identify a primacy effect in ChatGPT's MCQ answers: earlier-listed options are preferred.
-
-The Phase 0 pilot interpretation (``sequential context amplifies existing bias'') was in the spirit of these works---predicting that the model's own previous outputs would act as a kind of recency/primacy prior that reinforces letter preferences. The Phase 0.5 result moderates this picture: letter-preference reinforcement does happen for some (model, dataset, target-letter) combinations but is counter-balanced by suppression in others, yielding no systematic effect at the accuracy level.
-
-\subsection{Instruction tuning and its downstream effects}
-
-The three models in our study are all instruction-tuned successors of their respective base models. Instruction tuning~\cite{wei2022flan,ouyang2022instructgpt,chung2024flant5} and reinforcement learning from human feedback~\cite{bai2022anthropichh} have been shown to change not only task performance but also format sensitivity, hallucination rates, and apparent calibration~\cite{kadavath2022know}. A reasonable hypothesis consistent with our observations is that instruction tuning makes models robust to distal, statistical features of the input (such as cross-question letter frequencies in a self-produced history), while leaving robust-looking proximal features (such as within-question option order) largely intact. We do not directly test this hypothesis in the present work, but we note that a base-model vs.\ instruct-model comparison on our conditions is a natural follow-up.
-
-\subsection{Cognitive-psychology-inspired evaluation}
-
-A smaller literature uses cognitive-psychology paradigms to probe LLM cognition. \citet{binz2023gpt3cog} report classical decision-making biases in GPT-3; \citet{hagendorff2023machine} formalise the field under the ``machine psychology'' label. \citet{li2024reflection} introduce Reflection-Bench, which includes a probabilistic reversal learning task (PRLT) where reward contingencies flip without notification and the model must revise a previously-formed belief. Our P3 blocked condition (long stretches of A followed by B, then C, then D) is a discrete, no-feedback precursor to the PRLT setting. A direct extension of our paradigm would be to inject ground-truth reversals and measure how quickly models give up a wrong prior.
-
-\subsection{Replication, pilot design, and evaluation methodology}
-
-A separate line of work concerns the methodology of LLM evaluation itself. \citet{liang2023helm} release HELM to systematically evaluate across benchmarks under matched prompts. \citet{perez2023redteaming} use model-written evaluations to probe a wide array of behaviours. \citet{srivastava2023bigbench} (BIG-Bench) and \citet{suzgun2023bbh} (BBH) emphasise the gap between claimed and reproducible benchmark performance. Relative to this line, our contribution is specific: we document an empirical case where a $200$-item pilot---with full code, three model families, and correct implementation---produces a plausible effect size ($+6.5$~pp) that evaporates under a $1000$-item three-variant replication. We argue (\S\ref{sec:discussion}) that at least one principled source of between-run variance (variant, sample, seed) is a necessary ingredient of any such pilot before an effect is reported as real.
-
-\subsection{Position of this work}
-
-\Cref{tab:positioning} summarises the positioning.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{2.4cm}p{3.3cm}p{1.6cm}@{}}
-\toprule
-Prior line & Manipulation site & Granularity \\
-\midrule
-Zheng \etal'24~\cite{zheng2024mcq} & answer position in one Q & single-call \\
-Pezeshk.'24~\cite{pezeshkpour2024order} & option permutation in Q & single-call \\
-Robinson'23~\cite{robinson2023mcq} & scoring method per Q & single-call \\
-Turpin'23~\cite{turpin2023faithful} & all-A few-shot demos & few-shot prefix \\
-Lu'22~\cite{lu2022fantastically} & demo order & few-shot prefix \\
-Min'22~\cite{min2022rethinking} & demo label content & few-shot prefix \\
-Wang'23~\cite{wang2023primacy} & option order in dialogue & multi-turn \\
-Liu'24~\cite{liu2024lostmiddle} & evidence position in context & long-context \\
-\midrule
-\textbf{Ours} & cross-question answer-letter sequence & sequential MCQ, self-produced history \\
-\bottomrule
-\end{tabular}
-\caption{Positioning relative to the main threads of prior work. All prior MCQ-bias studies operate within a single question, within a few-shot prefix, or in dialogue; our manipulation lives in the sequence of \emph{self-produced} letters across a stream of test questions.}
-\label{tab:positioning}
-\end{table}
+\paragraph{Cognitive probes and statistical practice.}
+Cognitive-psychology tasks have been adapted to probe LLM behaviour~\cite{binz2023gpt3cog}, including belief updating after unannounced reversals~\cite{li2025reflection}; our blocked pattern is a feedback-free relative of such reversal tasks. Methodologically, we follow recommendations to report paired tests and confidence intervals~\cite{dror2018hitchhiker,mcnemar1947,efron1979bootstrap} and to plan for adequate statistical power~\cite{card2020power,button2013power}. Our pilot illustrates the failure mode documented in replication studies~\cite{osc2015reproducibility}: a correct direction with an unreliable interpretation.

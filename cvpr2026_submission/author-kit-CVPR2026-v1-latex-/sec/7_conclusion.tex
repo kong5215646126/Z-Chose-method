@@ -1,0 +1,4 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Holding each correct letter at 25\% and varying only the order of correct letters across questions, we found that three 7--9B instruction-tuned LLMs do not exploit periodic or blocked answer sequences when answering MCQs in one context. Sequential serving still shifts their letter preferences. The large shifts come mainly from the multi-question format rather than accumulated history, and it cancels when letters are balanced. When correct answers are concentrated on one letter, it changes accuracy by up to 7.3 points, in a direction predicted by the drift on balanced data ($r=0.97$). A pilot that tested only all-A saw the right sign and drew the wrong conclusion. Testing several variants and comparing against a no-history baseline in the same format corrected it. Code, data, all per-item logs and the scripts that produce every table and figure are available at \url{https://github.com/kong5215646126/Z-Chose-method}.

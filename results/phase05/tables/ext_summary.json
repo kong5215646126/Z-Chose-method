@@ -1,0 +1,569 @@
+{
+ "prior_shift_corr": {
+  "gemma2-9b/arc": -0.15902929899081794,
+  "gemma2-9b/mmlu": 0.6842833164727091,
+  "llama3.1-8b/arc": -0.8781269604791597,
+  "llama3.1-8b/mmlu": -0.9746927850442663,
+  "qwen2.5-7b/arc": 0.9283840263231823,
+  "qwen2.5-7b/mmlu": -0.9752265111368658
+ },
+ "structure_contrast": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "contrast": 0.0006666666666666666,
+   "ci_lo": -0.007333333333333333,
+   "ci_hi": 0.008333333333333333
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "contrast": -0.006666666666666667,
+   "ci_lo": -0.014333333333333333,
+   "ci_hi": 0.001
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "contrast": 0.01,
+   "ci_lo": -0.0026666666666666666,
+   "ci_hi": 0.022333333333333334
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "contrast": 0.0013333333333333333,
+   "ci_lo": -0.010666666666666666,
+   "ci_hi": 0.013666666666666667
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "contrast": 0.0013333333333333333,
+   "ci_lo": -0.010666666666666666,
+   "ci_hi": 0.013
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "contrast": -0.001,
+   "ci_lo": -0.012666666666666666,
+   "ci_hi": 0.011
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "contrast": 0.006,
+   "ci_lo": -0.009,
+   "ci_hi": 0.021333333333333333
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "contrast": 0.0023333333333333335,
+   "ci_lo": -0.013,
+   "ci_hi": 0.017666666666666667
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "contrast": 0.003,
+   "ci_lo": -0.005666666666666667,
+   "ci_hi": 0.011666666666666667
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "contrast": -0.0013333333333333333,
+   "ci_lo": -0.01,
+   "ci_hi": 0.007333333333333333
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "contrast": 0.006,
+   "ci_lo": -0.005666666666666667,
+   "ci_hi": 0.017
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "contrast": -0.007666666666666666,
+   "ci_lo": -0.019,
+   "ci_hi": 0.0036666666666666666
+  }
+ ],
+ "structure_contrast_abs_max": 0.01,
+ "structure_contrast_n_ci_excl0": 0,
+ "abs_delta_max": 0.017,
+ "abs_delta_median": 0.00416666666666665,
+ "n_ci_excludes_zero": 3,
+ "cells_ci_excludes_zero": [
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P1_random",
+   "delta": -0.017,
+   "ci_lo": -0.030333333333333334,
+   "ci_hi": -0.0033333333333333335
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "delta": -0.014666666666666666,
+   "ci_lo": -0.028333333333333332,
+   "ci_hi": -0.001
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "delta": -0.011666666666666667,
+   "ci_lo": -0.022,
+   "ci_hi": -0.0013333333333333333
+  }
+ ],
+ "n_mcnemar_bonf_sig": 0,
+ "min_mcnemar_p": 0.017423096738085314,
+ "answer_change_rate_range": [
+  0.047,
+  0.20066666666666666
+ ],
+ "flips_total_s1c_s2w": 3118,
+ "flips_total_s1w_s2c": 3002,
+ "s1_span": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "min": 0.8933333333333334,
+   "max": 0.899,
+   "span": 0.005666666666666598
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "min": 0.7233333333333333,
+   "max": 0.7253333333333333,
+   "span": 0.0020000000000000018
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "min": 0.8236666666666667,
+   "max": 0.828,
+   "span": 0.0043333333333333
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "min": 0.6646666666666667,
+   "max": 0.673,
+   "span": 0.008333333333333304
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "min": 0.884,
+   "max": 0.8853333333333332,
+   "span": 0.0013333333333331865
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "min": 0.7326666666666667,
+   "max": 0.7343333333333333,
+   "span": 0.0016666666666665941
+  }
+ ],
+ "n_dselA_nonneg_05": 21,
+ "n_dselA_cells_05": 24,
+ "median_abs_dselA_05": 0.0083333333333333,
+ "n_dselA_nonneg_0": 12,
+ "median_abs_dselA_0": 0.027500000000000024,
+ "did_abs_max": 0.049333333333333375,
+ "did_abs_median": 0.009999999999999992,
+ "did_P2P3": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "did": 0.005333333333333338
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "did": -0.006666666666666673
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "did": 0.009333333333333343
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "did": 0.00799999999999997
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "did": 0.013333333333333383
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "did": 0.010666666666666675
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "did": 0.03866666666666662
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "did": 0.04266666666666671
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "did": -0.0040000000000000036
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "did": 0.0013333333333333391
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "did": 0.021333333333333353
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "did": -0.0013333333333332975
+  }
+ ],
+ "repeat_diff": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P1_random",
+   "diff": -0.0075213675213675335
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "diff": -0.004102564102564099
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "diff": -0.005811965811965747
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P4_all_single",
+   "diff": 0.006837606837606813
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P1_random",
+   "diff": -0.004102564102564127
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "diff": 0.001025641025641011
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "diff": -0.0013675213675212738
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P4_all_single",
+   "diff": 0.019145299145299166
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P1_random",
+   "diff": -0.00034188034188031846
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "diff": 0.005470085470085484
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "diff": -0.021538461538461617
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P4_all_single",
+   "diff": -0.006837606837606813
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P1_random",
+   "diff": -0.0023931623931624235
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "diff": 0.0027350427350427142
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "diff": -0.017094017094017033
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P4_all_single",
+   "diff": -0.004786324786324736
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P1_random",
+   "diff": -0.0047863247863247915
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "diff": -0.005128205128205138
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "diff": 0.007179487179487132
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P4_all_single",
+   "diff": -0.000683760683760859
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P1_random",
+   "diff": -0.00581196581196583
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "diff": -0.004444444444444445
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "diff": -0.014017094017093945
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P4_all_single",
+   "diff": -0.004444444444444473
+  }
+ ],
+ "repeat_abs_diff_max": 0.021538461538461617,
+ "repeat_P3": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "S1": 0.8112820512820512,
+   "S2": 0.8054700854700855,
+   "diff": -0.005811965811965747
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "S1": 0.5504273504273504,
+   "S2": 0.5490598290598291,
+   "diff": -0.0013675213675212738
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "S1": 0.6967521367521368,
+   "S2": 0.6752136752136751,
+   "diff": -0.021538461538461617
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "S1": 0.49333333333333335,
+   "S2": 0.4762393162393163,
+   "diff": -0.017094017094017033
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P3_blocked",
+   "S1": 0.787008547008547,
+   "S2": 0.7941880341880342,
+   "diff": 0.007179487179487132
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P3_blocked",
+   "S1": 0.5504273504273504,
+   "S2": 0.5364102564102564,
+   "diff": -0.014017094017093945
+  }
+ ],
+ "successor_P2": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "S1": 0.8068376068376067,
+   "S2": 0.8085470085470087,
+   "diff": 0.0017094017094019254
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "S1": 0.5432478632478633,
+   "S2": 0.5483760683760684,
+   "diff": 0.00512820512820511
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "S1": 0.7008547008547007,
+   "S2": 0.6847863247863248,
+   "diff": -0.016068376068375856
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "S1": 0.4694017094017094,
+   "S2": 0.47008547008547014,
+   "diff": 0.0006837606837607479
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "pattern": "P2_periodic",
+   "S1": 0.7904273504273505,
+   "S2": 0.8058119658119658,
+   "diff": 0.01538461538461533
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "pattern": "P2_periodic",
+   "S1": 0.5613675213675213,
+   "S2": 0.5658119658119658,
+   "diff": 0.004444444444444473
+  }
+ ],
+ "successor_abs_diff_max": 0.016068376068375856,
+ "did_contrast": [
+  {
+   "model": "gemma2-9b",
+   "dataset": "arc",
+   "P2_minus_P1": -0.004000000000000003,
+   "P3_minus_P1": -0.016000000000000014
+  },
+  {
+   "model": "gemma2-9b",
+   "dataset": "mmlu",
+   "P2_minus_P1": 0.033333333333333326,
+   "P3_minus_P1": 0.03199999999999995
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "arc",
+   "P2_minus_P1": 0.02266666666666669,
+   "P3_minus_P1": 0.01999999999999998
+  },
+  {
+   "model": "llama3.1-8b",
+   "dataset": "mmlu",
+   "P2_minus_P1": -0.010666666666666755,
+   "P3_minus_P1": -0.006666666666666668
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "arc",
+   "P2_minus_P1": -0.005333333333333339,
+   "P3_minus_P1": 3.469446951953614e-18
+  },
+  {
+   "model": "qwen2.5-7b",
+   "dataset": "mmlu",
+   "P2_minus_P1": 0.0013333333333333738,
+   "P3_minus_P1": -0.021333333333333277
+  }
+ ],
+ "did_contrast_abs_max": 0.033333333333333326,
+ "repeat_S1_range": [
+  0.06837606837606837,
+  0.8112820512820512
+ ],
+ "repeat_S2_range": [
+  0.06393162393162392,
+  0.8058119658119658
+ ],
+ "kl_abs_diff_max_P1to3": 0.0148960762801092,
+ "kl_abs_diff_max_P4": 0.029828140545064163
+}

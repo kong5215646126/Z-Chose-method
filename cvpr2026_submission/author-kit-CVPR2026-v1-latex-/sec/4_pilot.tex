@@ -1,0 +1,23 @@
+\section{Pilot Study}
+\label{sec:pilot}
+
+\Cref{tab:pilot} shows the pilot ($n=200$, MMLU). Periodic and blocked orders did not help any model; Llama lost 6.0 points under P3. The only positive effects appeared under all-A: $+6.5$ points for Llama and $+4.0$ for Gemma. In all 12 cells $\mathrm{sel}_A$ was at least as high under S2 as under S1, with shifts up to $+9.5$ points for Llama. We read this as history amplifying a preference for ``A'', which helps when every answer is A and hurts otherwise.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}l cccc cccc@{}}
+\toprule
+& \multicolumn{4}{c}{S2$-$S1 accuracy} & \multicolumn{4}{c}{S2$-$S1 $\mathrm{sel}_A$} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Model & P1 & P2 & P3 & P4-A & P1 & P2 & P3 & P4-A \\
+\midrule
+\csname @@input\endcsname tables/tab_phase0.tex 
+\bottomrule
+\end{tabular}
+\caption{Pilot study ($n=200$ MMLU items, 3 runs). P2--P4 used one fixed variant, so the three runs are identical. $^{\dagger}$exact McNemar $p<0.05$ (uncorrected); only Llama all-A reaches it ($p=0.015$, 19 vs.\ 6 discordant items), and none survives correction for 12 tests.}
+\label{tab:pilot}
+\end{table}
+
+The pilot had three weaknesses. (i) With 200 items, the standard error of an accuracy near 0.65 is about 3.4 points, and the only nominally significant effect rests on 25 discordant items. (ii) Because P2--P4 were deterministic, the three ``runs'' were exact repeats and their standard deviation of zero carried no information. (iii) Only the letter A was tested under P4, so ``S2 amplifies the preferred letter'' and ``S2 amplifies A'' could not be told apart. The confirmatory study addresses each point.

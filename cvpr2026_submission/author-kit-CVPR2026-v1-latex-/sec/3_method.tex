@@ -1,0 +1,28 @@
+\section{Method}
+\label{sec:method}
+
+\paragraph{Items and rearrangement.}
+Let $(q_i,\mathbf{o}_i)_{i=1}^{N}$ be a fixed, ordered list of four-option questions. For a target letter sequence $(y_1,\dots,y_N)$ we move the correct option of item $i$ to position $y_i$ and fill the other three positions with the distractors in their original order. Question text, distractor identity and item order are identical across conditions; only the position of the correct option changes.
+
+\paragraph{Factor P: letter-sequence pattern.}
+\textbf{P1 random} is a shuffled sequence containing each letter exactly $N/4$ times (a new shuffle per run). \textbf{P2 periodic} sets $y_i=\sigma[(i+\phi) \bmod 4]$ with $\sigma=(A,B,C,D)$ and phase $\phi\in\{0,1,2\}$, giving ABCD\ldots, BCDA\ldots, CDAB\ldots. \textbf{P3 blocked} uses four consecutive blocks of $N/4$ items with block orders $(A,B,C,D)$, $(D,C,B,A)$ and $(B,D,A,C)$. P1--P3 keep every letter at 25\%. \textbf{P4 single-letter} sets every $y_i$ to one letter $X\in\{A,B,D\}$, the sequence-level version of the anchor used by \citet{zheng2024mcq}. In the confirmatory study, each of the three runs of a pattern uses a different variant; the pilot used one variant per pattern (ABCD, ABCD-blocks, all-A).
+
+\paragraph{Factor S: serving mode.}
+\textbf{S1 independent} presents each question in its own prompt. \textbf{S2 sequential} splits the list into sessions of 40 consecutive items. The prompt for item $k$ of a session contains items $1,\dots,k{-}1$, each followed by ``Answer $j$: $\hat a_j$'', where $\hat a_j$ is the model's own earlier answer; the ground truth is never shown. Context is reset between sessions. Both prompts follow the completion-style template of \citet{zheng2024mcq}:
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.95\columnwidth}@{}}
+\texttt{The following is a multiple choice question (with answers).} / \texttt{\{q\} A.\,\ldots\ B.\,\ldots\ C.\,\ldots\ D.\,\ldots\ Answer:} \hfill (S1)\\[2pt]
+\texttt{The following are multiple choice questions (with answers).} / \texttt{Question 1: \ldots\ Answer 1: $\hat a_1$} \ldots\ \texttt{Question $k$: \ldots\ Answer $k$:} \hfill (S2)
+\end{tabular}
+\end{center}
+S1 and S2 therefore differ in two ways: the header and ``Question $j$'' labels, and the presence of earlier items and answers. The first item of each session ($k=1$) has the S2 format but no history, which lets us separate the two (\cref{sec:mechanism}).
+
+\paragraph{Answer extraction.}
+We run one forward pass and read the final-position logits of the letter tokens. For each letter we take the maximum over the token variants ``\texttt{A}'', ``\texttt{\,A}'', ``\texttt{a}'' and ``\texttt{\,a}''; the highest-scoring letter is the answer. This is the first-token protocol of~\cite{zheng2024mcq}; it can differ from generated text for instruction-tuned models~\cite{wang2024myanswer}, which we note as a limitation.
+
+\paragraph{Models and data.}
+We evaluate Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct and Gemma-2-9B-it\footnote{\url{https://huggingface.co/Qwen/Qwen2.5-7B-Instruct}, \url{https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct}, \url{https://huggingface.co/google/gemma-2-9b-it}} in bfloat16 with HuggingFace Transformers~\cite{wolf2020transformers} and PyTorch~\cite{paszke2019pytorch} on one NVIDIA A40. The pilot uses 200 MMLU test items, stratified with at least two per subject. The confirmatory study uses 1000 MMLU test items (same stratification) and 1000 four-option ARC-Challenge test items, all drawn with seed 42. The two MMLU samples share 192 items; we report the 795 new items separately where relevant.
+
+\paragraph{Design and statistics.}
+The pilot has $4\,\text{P}\times2\,\text{S}\times3\,\text{runs}\times3\,\text{models}=72$ conditions; the confirmatory study adds a second dataset, giving 144. For each (model, dataset, pattern) cell we pool the three runs into 3000 item pairs that share the same item and correct-letter position under S1 and S2. We report the paired accuracy difference $\Delta=\mathrm{Acc}_{S2}-\mathrm{Acc}_{S1}$ with a 95\% percentile bootstrap interval (10{,}000 resamples)~\cite{efron1979bootstrap} and an exact McNemar test on the discordant pairs~\cite{mcnemar1947}, Bonferroni-corrected within each family of tests~\cite{dror2018hitchhiker}. We also track the selection share $\mathrm{sel}_X$, the fraction of answers equal to $X$, and its change $\Delta\mathrm{sel}_X$.

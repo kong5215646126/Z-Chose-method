@@ -1,64 +1,18 @@
 \section{Introduction}
 \label{sec:intro}
 
-\subsection{Motivation}
+Multiple-choice benchmarks such as MMLU~\cite{hendrycks2021mmlu}, ARC-Challenge\footnote{\url{https://allenai.org/data/arc}}, CommonsenseQA~\cite{talmor2019csqa} and HellaSwag~\cite{zellers2019hellaswag}, and the suites built on them~\cite{srivastava2023bigbench,suzgun2023bbh,liang2023helm}, remain a main tool for comparing large language models (LLMs). Their scores are known to depend on features that have nothing to do with content. Models prefer some option letters over others~\cite{zheng2024mcq}, change answers when options are reordered~\cite{pezeshkpour2024order,robinson2023mcq}, follow spurious regularities in few-shot labels~\cite{turpin2023faithful,zhao2021calibrate,lu2022fantastically}, and react to small formatting changes~\cite{sclar2024formatting,mizrahi2024multiprompt,alzahrani2024benchmarks}. Earlier turns of a conversation also shape later ones~\cite{simhi2026oldhabits}.
 
-Multiple-choice question (MCQ) answering is a dominant evaluation format for large language models. Benchmarks such as MMLU~\cite{hendrycks2021mmlu}, ARC-Challenge~\cite{clark2018arc}, CommonsenseQA~\cite{talmor2019csqa}, HellaSwag~\cite{zellers2019hellaswag}, WinoGrande~\cite{sakaguchi2020winogrande}, PIQA~\cite{bisk2020piqa}, TruthfulQA~\cite{lin2022truthfulqa}, BIG-Bench~\cite{srivastava2023bigbench}, BBH~\cite{suzgun2023bbh}, and the composite HELM~\cite{liang2023helm} all rely on it. The format is attractive because it reduces free-form generation to a four-way classification whose metric is unambiguous; but it is also a format in which \emph{content-independent} artifacts can sway accuracy.
+These studies vary what a model sees \emph{within} one question or one few-shot prefix. A common deployment differs: the model answers a stream of questions in one context, and the earlier answers it sees are its own. Two questions follow. First, does sequential serving change accuracy compared with answering each question alone? Second, if the correct letters follow a regular order across questions, such as ABCDABCD\ldots, does the model use its own answer history to exploit that order? In-context learning results~\cite{brown2020gpt3,garg2022transformers,xie2022bayesian} make the second question plausible, because a period-4 cycle is a very simple rule.
 
-Three well-documented threads of prior work, taken together, have made the case that LLMs are not robust MCQ selectors:
+Prior designs cannot separate two explanations for an effect of history. A model could \emph{learn the regularity}, or it could \emph{drift toward a letter} it already favours. When the correct letters are concentrated on one letter, both explanations predict higher accuracy when that letter is favoured. We therefore fix each letter at 25\% of correct answers and vary only their order across questions. Any accuracy change on these balanced patterns cannot come from a global letter preference. Separately, single-letter conditions (all correct answers at A, B or D) show what letter drift alone does to accuracy.
 
-\paragraph{Intra-question position priors.}
-\citet{zheng2024mcq} benchmark $20$ LLMs on MMLU, ARC, and CSQA by permuting the position of the correct option within each question. They find that LLMs have stable, model-specific letter priors (most often toward ``A'' or ``B'') that are unrelated to content, and propose PriDe to debias. \citet{pezeshkpour2024order} reach a similar conclusion by permuting \emph{option orderings} within each question, reporting accuracy swings of up to $75$\% on GPT-4. \citet{robinson2023mcq} examine multiple formulations (letter vs.\ text, cloze vs.\ MCMC) and find letter-level answer selection is systematically preferred over log-likelihood-of-content selection. \citet{holtzman2021surface} identify ``surface form competition'' as a related failure mode: higher-probability answers are often not the correct ones because probability mass is split across paraphrases of the right answer.
-
-\paragraph{Few-shot demonstration bias.}
-\citet{lu2022fantastically} show that simply permuting the order of few-shot demonstrations changes GPT-3 accuracy by tens of points; \citet{min2022rethinking} show that even replacing demonstration labels with random labels does less harm than expected, isolating format over content as the key driver; \citet{zhao2021calibrate} characterise majority-, recency-, and common-token biases and propose contextual calibration. In the sharpest version of this phenomenon, \citet{turpin2023faithful} show that if all few-shot correct answers are replaced with ``(A)'', chain-of-thought accuracy on BBH and BBQ drops by up to $36$~pp while the model's natural-language explanation almost never acknowledges this spurious bias.
-
-\paragraph{History and primacy effects.}
-\citet{wang2023primacy} document a ``primacy effect'' in ChatGPT: earlier-presented options are preferred over later ones even after controlling for content. \citet{liu2024lostmiddle} and \citet{shi2023distracted} further show that information buried mid-context or surrounded by irrelevant tokens receives less attention than information at the edges. \citet{levy2024sametask} demonstrate accuracy degradation purely as a function of input length.
-
-Across these threads a shared message emerges: LLMs are sensitive to arrangement-level, content-independent features of their input. What has not been systematically examined, however, is a specific but very natural scenario:
-
-\begin{quote}
-\emph{When a model answers a stream of MCQs sequentially, and the stream of ground-truth letters has an exploitable regularity across questions, does the model (a) discover that regularity from its own previous outputs, and (b) exploit it to improve subsequent accuracy?}
-\end{quote}
-
-This is distinct from all three threads above. The within-question manipulations of~\cite{zheng2024mcq,pezeshkpour2024order,robinson2023mcq} do not involve any inter-question signal. The few-shot manipulations of~\cite{turpin2023faithful,lu2022fantastically,min2022rethinking} inject bias through a \emph{labelled} prefix (correct answers are shown). Our scenario is strictly weaker: no ground-truth feedback is provided; the only cross-question signal available is the model's own answer history. This is the signal that most closely resembles a realistic ``taking a test in order'' deployment.
-
-\subsection{Why this question matters}
-
-The question matters on three fronts.
-
-\paragraph{In-context learning capability.}
-Theoretical work frames in-context learning either as implicit Bayesian inference over latent regularities~\cite{xie2022bayesian} or as a sort of in-weight gradient descent~\cite{vonoswald2023icl,garg2022transformers}, aided by induction heads~\cite{olsson2022induction}. Each of these frames predicts that a cleanly predictable pattern in the (question $k$, answer letter $k$) sequence---such as a period-4 cycle ABCDABCD\ldots---should in principle be extractable. Whether this happens empirically, on real benchmarks and real models, is unclear.
-
-\paragraph{Benchmark reliability.}
-Many widely-used benchmarks~\cite{hendrycks2021mmlu,clark2018arc,talmor2019csqa,zellers2019hellaswag,sakaguchi2020winogrande} ship with a particular ordering of questions. If that happens to produce an accidentally learnable sequence of correct letters, then reported scores partially reflect the model's ability to pick up that structure rather than its understanding. A direct test of this possibility is methodologically necessary.
-
-\paragraph{Mechanism isolation.}
-The literature conflates two mechanisms:
-\begin{enumerate}
-    \item \textbf{Regularity learning.} The model extracts a true cross-question rule and applies it.
-    \item \textbf{Prior amplification.} The model's \emph{pre-existing} letter preference gets reinforced by seeing itself emit that letter earlier.
-\end{enumerate}
-When the test design has the correct answer concentrated on the model's preferred letter (e.g.\ all-A on an A-preferring model), these two mechanisms both predict accuracy gains and are indistinguishable. A design that \emph{decouples proportion from arrangement}---by holding A/B/C/D at $25/25/25/25$ while varying structure---can tell them apart.
-
-\subsection{Approach: Pilot, replicate, generalise}
-
-We study the question in two carefully tiered studies on three widely-deployed 7--9B instruction-tuned open-source models (Qwen2.5-7B~\cite{qwen2024qwen25,yang2024qwen2}, Llama-3.1-8B~\cite{dubey2024llama3,touvron2023llama2}, Gemma-2-9B~\cite{gemma2team2024}).
-
-\paragraph{Phase 0 (pilot, $n{=}200$ MMLU, 72 conditions).}
-We stratified-sample 200 MMLU questions and construct four patterns (random, periodic ABCDABCD\ldots, blocked AAAA\ldots BBBB\ldots, all-A) each under two serving modes (independent S1 and sequential S2). The pilot produced two striking signals: (i) truly predictable patterns (P2 periodic, P3 blocked) were \emph{not} exploited; (ii) under P4 all-A, Llama's S2 accuracy was $+6.5$~pp above S1 and Gemma's was $+4.0$~pp above S1, with $\text{sel}_A$ rising monotonically from S1 to S2 across \emph{all} 12 (model$\times$pattern) cells. The most parsimonious interpretation was: sequential context amplifies the existing letter prior, which helps when ground-truth is concentrated on the preferred letter and hurts otherwise.
-
-\paragraph{Phase 0.5 (confirmatory, $n{=}1000\times\{\text{MMLU,ARC}\}$, 144 conditions).}
-To confirm the pilot, we (i) expanded to $n{=}1000$ per dataset, (ii) added ARC-Challenge as a second dataset, (iii) introduced three structural variants per non-random pattern (phase-shifted periodicity for P2; permuted block orders for P3; alternative target letters all-A/B/D for P4) so the three runs would have real between-run variance, and (iv) kept prompt format, session size, logit-based reading, and model set identical to the pilot. The pilot's main positive signal did not survive. Across the 24 (model$\times$dataset$\times$pattern) cells, all paired S2$-$S1 deltas fall within $|\Delta|\le 0.017$; the Llama all-A $+6.5$~pp effect collapses to $-0.002$ on MMLU and $+0.001$ on ARC. The letter-level ``amplification'' pattern is not universal: 8 of 18 target-letter cells in the P4 variants are \emph{negative}, meaning context \emph{suppresses} the target letter relative to independent answering.
-
-\subsection{Contributions}
+We ran the study in two stages on three instruction-tuned models (Qwen2.5-7B, Llama-3.1-8B, Gemma-2-9B). A 200-item MMLU pilot (72 conditions) found a 6.5-point accuracy gain for Llama when every answer was A and served sequentially. We read this as context amplifying a bias. A confirmatory study (144 conditions) increased the sample to 1000 items per benchmark, added ARC-Challenge, and gave each pattern three structural variants so that runs differ. Its results support a more precise account:
 
 \begin{enumerate}
-    \item We introduce a \textbf{proportion-fixed, structure-varied} MCQ paradigm (\S\ref{sec:setup}) that isolates \emph{arrangement} from \emph{proportion}, complementing the within-question manipulations of~\cite{zheng2024mcq,pezeshkpour2024order,robinson2023mcq} and the few-shot manipulations of~\cite{turpin2023faithful,lu2022fantastically,min2022rethinking}.
-    \item We report a complete \textbf{replication case study} (\S\ref{sec:phase0}--\S\ref{sec:phase05}): a plausible, well-documented $+6.5$~pp pilot effect does not reproduce under $n{=}1000$ with genuine between-run variance, and we explain exactly why the pilot was misleading (\S\ref{sec:phase05}).
-    \item We establish a \textbf{robustness result}: across $144$ conditions sequential context changes accuracy by $|\Delta|\le 0.017$ everywhere. Letter-level amplification is model-idiosyncratic and non-systematic (\S\ref{sec:phase05_letter}).
-    \item We present \textbf{additional analyses} that further characterise this robustness: session-internal accuracy trajectories, KL evolution across patterns, and the cross-serving stability of each model's letter prior (\S\ref{sec:extended}).
-    \item We discuss methodological implications for pilot-study design in LLM evaluation (\S\ref{sec:discussion}), practical implications for MCQ benchmark construction, and a concrete follow-up experiment (``S3 feedback'') that would distinguish the ``no mechanism'' and ``no supervisory signal'' interpretations.
-    \item We open-source all code, two $1000$-question stratified splits, 216 raw JSONL logs, aggregated tables, plotting scripts, and $87$ unit-test assertions.
+    \item \textbf{No pattern learning.} On balanced patterns the largest paired S2$-$S1 accuracy change is 1.7 points. Periodic and blocked orders do not beat random order (12 contrasts, all 95\% intervals include zero). Within sessions, the early-to-late accuracy change is no larger for structured orders than for random order.
+    \item \textbf{Letter drift from the serving format.} S2 changes 5--20\% of answers and shifts letter shares by up to 4.6 points (Llama on MMLU, from B toward A). Where the shift is large it appears on the first item of each session, before any history exists, and does not grow across the 40 session positions.
+    \item \textbf{Drift decides single-letter outcomes.} With every correct answer at one letter, S2 changes accuracy by $-7.3$ to $+5.0$ points. The sign and size follow the letter shift measured on balanced patterns ($r=0.97$, 18 cases). The pilot's all-A gain replicates (Llama $+5.0$, Gemma $+4.9$ points on MMLU), but averaging the three single-letter variants hides it because their signs differ.
 \end{enumerate}
+
+Our contributions are the proportion-fixed design (\cref{sec:method}), a confirmatory study with paired tests, bootstrap intervals and multiple-comparison control (\cref{sec:results}), an account of what the pilot got right and wrong (\cref{sec:pilot,sec:discussion}), and a release of code, data and all 216 per-item logs.

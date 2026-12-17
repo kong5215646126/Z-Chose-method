@@ -1,0 +1,100 @@
+\section{Confirmatory Study}
+\label{sec:results}
+
+\subsection{Sanity check}
+Under S1 the model sees no history, so the order of correct letters should not matter. For each (model, dataset) the S1 accuracy across P1--P3 spans at most 0.8 points (Llama MMLU: 0.665--0.673) and at most 0.2 points for Qwen. This rules out errors in rearrangement and confirms that P1--P3 present the same task.
+
+\subsection{Balanced patterns: no pattern learning}
+\label{sec:balanced}
+
+\Cref{tab:balanced} and \cref{fig:balanced} report S2$-$S1 accuracy on the balanced patterns. Across 18 cells the largest effect is $-1.7$ points (Llama MMLU P1), and the median absolute effect is 0.5 points. Three intervals exclude zero, all negative and all on MMLU (Llama P1, Llama P3, Qwen P3). The smallest McNemar $p$ is 0.017, and no cell survives Bonferroni correction over the 24 pattern-level tests, including P4 pooled ($p_{\text{adj}}\ge0.42$).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ll ccc@{}}
+\toprule
+Model & Data & P1 random & P2 periodic & P3 blocked \\
+\midrule
+\csname @@input\endcsname tables/tab_delta05.tex 
+\bottomrule
+\end{tabular}
+\caption{Confirmatory study: S2$-$S1 accuracy on balanced patterns (3000 pairs per cell; $\pm$ is the std over the three variants). $^{*}$95\% bootstrap interval excludes zero. No cell is significant after Bonferroni correction.}
+\label{tab:balanced}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_balanced_ci.pdf}
+\caption{S2$-$S1 accuracy with 95\% bootstrap intervals on balanced patterns. Periodic and blocked orders give no gain over random order for any model.}
+\label{fig:balanced}
+\end{figure}
+
+The direct test of pattern learning compares structured with random order. Under the hypothesis that models use their own answer history to predict the next letter, $\Delta$ should be larger for P2 and P3 than for P1. We compute the per-item difference $(\Delta_{\text{P2}}-\Delta_{\text{P1}})$ and $(\Delta_{\text{P3}}-\Delta_{\text{P1}})$ on matched items. All 12 contrasts lie within $\pm1.0$ point, and every 95\% interval includes zero (\cref{tab:s_contrast}). Answer statistics point the same way. Under P2 a model that tracked the cycle would follow each answer with the next letter more often, but the successor rate changes by at most 1.6 points between S1 and S2. Under P3 a model that followed the block would repeat its previous answer more often, but the repeat rate changes by at most 2.2 points, and in five of six cases it falls.
+
+Within sessions, no structured pattern shows the early-to-late rise that learning would produce. The change in accuracy from positions 0--9 to 30--39 differs between P2 or P3 and P1 by at most 3.3 points, with mixed signs (\cref{tab:s_mech}).
+
+\subsection{S2 shifts letter preferences}
+\label{sec:mechanism}
+
+S2 still changes answers. Between 4.7\% (Gemma ARC) and 20.1\% (Llama MMLU) of items receive a different answer under S2, so the small net effects come from flips that cancel. On balanced patterns 2344 items go from correct to wrong and 2209 from wrong to correct.
+
+These changes move the letter distribution. Averaged over P1--P3, the share of ``A'' answers rises by 4.5 points for Llama on MMLU and 2.7 for Gemma on MMLU, and by less than 1 point elsewhere. \Cref{tab:s_prior} lists the full shifts. The shift is not a uniform amplification of each model's preferred letter. Llama on MMLU prefers B under S1 ($\mathrm{sel}_B=0.32$), and S2 moves answers away from B toward A. Qwen on MMLU loses share on its two most-chosen letters.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ll cc cc@{}}
+\toprule
+& & \multicolumn{2}{c}{S2$-$S1 $\mathrm{sel}_A$} & \multicolumn{2}{c}{S2$-$S1 accuracy} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Model & Data & first & rest & first & rest \\
+\midrule
+\csname @@input\endcsname tables/tab_first.tex 
+\bottomrule
+\end{tabular}
+\caption{Effect of S2 on the first item of each session (no history, $n=225$ per row) and on later items ($n=8775$), balanced patterns pooled. $^{*}$95\% bootstrap interval excludes zero. The shift toward A is already present before any history exists.}
+\label{tab:first}
+\end{table}
+
+The large shifts do not require history. The first item of each session has the S2 prompt format but no earlier answers. \Cref{tab:first} and \cref{fig:position} show that for the three MMLU models most of the change in $\mathrm{sel}_A$ is already present on these first items: $+6.2$ versus $+4.5$ points for Llama, $+2.2$ versus $+2.8$ for Gemma, and $+2.7$ versus $+0.8$ for Qwen. Llama's accuracy drop on MMLU is also largest on the first item ($-9.3$ points). Across the five position bins the shift does not grow as answers accumulate (Llama MMLU: $+6.2$, $+5.2$, $+3.8$, $+5.2$, $+3.8$ points). The main driver is therefore the change of prompt format (the plural header and ``Question $j$'' labels), not the content of the history. On ARC the shifts are small, and one case runs the other way: Qwen's first-item $\mathrm{sel}_A$ falls by 4.0 points and returns to zero by position 10, a small history-dependent component.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_position.pdf}
+\caption{S2$-$S1 change in the share of ``A'' answers by position within a 40-item session (balanced patterns pooled). Position 0 has the S2 format but no history.}
+\label{fig:position}
+\end{figure}
+
+\subsection{Single-letter patterns: drift decides the outcome}
+\label{sec:p4}
+
+When every correct answer sits at one letter, a shift toward that letter raises accuracy and a shift away lowers it. \Cref{tab:p4} gives the 18 single-letter cells. Effects range from $-7.3$ to $+5.0$ points, and 7 of 18 are significant after Bonferroni correction. Llama on MMLU gains 5.0 points under all-A, which replicates the pilot's sign, and loses 7.3 under all-B. Gemma on MMLU gains 4.9 under all-A and loses 4.7 under all-D. Restricting MMLU to the 795 items that were not in the pilot gives the same picture (Llama all-A $+4.5$, all-B $-7.2$; Gemma all-A $+4.0$, all-D $-5.0$ points), so the replication does not depend on the pilot items.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll ccc@{}}
+\toprule
+Model & Data & all-A & all-B & all-D \\
+\midrule
+\csname @@input\endcsname tables/tab_p4.tex 
+\bottomrule
+\end{tabular}
+\caption{S2$-$S1 accuracy when every correct answer is at one letter (1000 pairs per cell). Bold, $^{**}$: significant after Bonferroni correction over 18 McNemar tests.}
+\label{tab:p4}
+\end{table}
+
+\Cref{fig:shift} shows that the drift measured on balanced patterns predicts these outcomes. The x-axis is the S2 shift of $\mathrm{sel}_X$ on P1--P3; the y-axis is the S2$-$S1 accuracy under all-$X$. The two agree in sign in all 18 cells, with Pearson $r=0.97$. Because the balanced-pattern shift is measured on different data from the single-letter outcome, this is a prediction, not a restatement. The slope is 1.47: when every answer is $X$, moving answers toward $X$ also converts some answers that were wrong.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_shift_predicts_p4.pdf}
+\caption{Letter drift on balanced patterns predicts the single-letter outcome. Each point is one (model, dataset, target letter); bars are 95\% bootstrap intervals. Dashed line: $y=x$.}
+\label{fig:shift}
+\end{figure}
+
+Averaging the three single-letter variants hides all of this. The averaged P4 effect is at most 0.9 points in magnitude, and its standard deviation across variants reaches 6.4 points for Llama on MMLU. Large effects with opposite signs cancel in the mean.
